@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(data) {
+      return signedIn() && data.ownerUid == request.auth.uid;
+    }
+
+    function validVehicle(data) {
+      let fields = ['ownerUid', 'modelId', 'modelLabel', 'licensePlate',
+        'manufacturingYear', 'currentMileage', 'createdAt', 'updatedAt'];
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+        && data.modelLabel is string && data.modelLabel.size() >= 2 && data.modelLabel.size() <= 80
+        && data.licensePlate is string && data.licensePlate.size() >= 3 && data.licensePlate.size() <= 24
+        && data.manufacturingYear is int && data.manufacturingYear >= 1886
+        && data.manufacturingYear <= request.time.year()
+        && data.currentMileage is int && data.currentMileage >= 0 && data.currentMileage <= 9007199254740991
+        && data.createdAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function validModel(data) {
+      return data.modelId == null
+        || (data.modelId is string
+          && data.modelId.matches('^[a-z0-9-]{1,80}$')
+          && get(/databases/$(database)/documents/carModels/$(data.modelId)).data.label == data.modelLabel);
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasAll(['email', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['email', 'createdAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+    }
+
+    match /carModels/{modelId} {
+      allow read: if signedIn();
+    }
+
+    match /vehicles/{vehicleId} {
+      allow read, delete: if owns(resource.data);
+      allow create: if owns(request.resource.data)
+        && validVehicle(request.resource.data)
+        && validModel(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if owns(resource.data) && owns(request.resource.data)
+        && validVehicle(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && ((request.resource.data.modelId == resource.data.modelId
+            && request.resource.data.modelLabel == resource.data.modelLabel)
+          || validModel(request.resource.data));
+    }
+  }
+}

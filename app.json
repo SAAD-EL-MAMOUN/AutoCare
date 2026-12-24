@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "AutoCare",
+    "slug": "autocare",
+    "version": "1.0.0",
+    "userInterfaceStyle": "light",
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "android": {
+      "package": "ma.autocare.app"
+    },
+    "ios": {
+      "bundleIdentifier": "ma.autocare.app"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-status-bar"
+    ]
+  }
+}

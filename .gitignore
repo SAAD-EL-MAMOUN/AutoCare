@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+android/
+ios/
+.env*
+!.env.example
+sdkConfig.txt
+*service-account*.json
+.firebaserc
+.firebase/
+*-debug.log
