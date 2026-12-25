@@ -8,6 +8,8 @@ import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import VehicleDetailScreen from '../screens/VehicleDetailScreen';
 import VehicleFormScreen from '../screens/VehicleFormScreen';
+import TrackingFormScreen, { trackingTitles } from '../screens/TrackingFormScreen';
+import VehicleTrackingScreen from '../screens/VehicleTrackingScreen';
 import { watchSession } from '../services/auth';
 import { errorMessage } from '../services/errors';
 import { sessionChanged, sessionFailed, sessionLoading, syncProfile } from '../store/sessionSlice';
@@ -70,6 +72,9 @@ export default function AppNavigator() {
           <Stack.Group navigationKey={uid}>
             <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
             <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} options={{ title: 'Détails du véhicule' }} />
+            <Stack.Screen name="VehicleTracking" component={VehicleTrackingScreen} options={{ title: 'Suivi du véhicule' }} />
+            <Stack.Screen name="TrackingForm" component={TrackingFormScreen}
+              options={({ route }) => ({ title: trackingTitles[route.params?.mode] ?? 'Suivi du véhicule' })} />
             <Stack.Screen name="VehicleForm" component={VehicleFormScreen} options={({ route }) => ({
               title: route.params?.vehicleId ? 'Modifier le véhicule' : 'Ajouter un véhicule',
             })} />

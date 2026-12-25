@@ -1,5 +1,6 @@
 import { applicationDefault, deleteApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { demonstrationRules } from '../src/utils/maintenance.js';
 
 const catalog = [
   ['dacia-logan', 'Dacia Logan'],
@@ -11,12 +12,6 @@ const catalog = [
   ['toyota-yaris', 'Toyota Yaris'],
   ['volkswagen-golf', 'Volkswagen Golf'],
 ];
-
-const demonstrationRules = {
-  oilChange: { intervalKm: 10000, intervalMonths: 12 },
-  airFilter: { intervalKm: 20000, intervalMonths: 12 },
-  brakePads: { intervalKm: 30000, intervalMonths: null },
-};
 
 export async function seedCatalog(db) {
   const batch = db.batch();

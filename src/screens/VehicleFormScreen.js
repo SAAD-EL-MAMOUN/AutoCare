@@ -54,7 +54,9 @@ export default function VehicleFormScreen({ navigation, route }) {
     setPending(true);
     try {
       if (!editing && !newId.current) newId.current = reserveVehicleId();
-      await dispatch(saveVehicle({ id: vehicleId ?? newId.current, editing, vehicle: validation.vehicle })).unwrap();
+      const vehicle = validation.vehicle;
+      if (editing) delete vehicle.currentMileage;
+      await dispatch(saveVehicle({ id: vehicleId ?? newId.current, editing, vehicle })).unwrap();
       navigation.goBack();
     } catch (failure) {
       setError(typeof failure === 'string' ? failure : 'Le véhicule n’a pas pu être enregistré. Réessayez.');
@@ -86,7 +88,7 @@ export default function VehicleFormScreen({ navigation, route }) {
           maxLength={4} editable={!pending} />
         <Field label="Kilométrage actuel (km)" value={form.currentMileage} error={errors.currentMileage}
           onChangeText={(value) => updateField('currentMileage', value)} keyboardType="number-pad"
-          maxLength={16} editable={!pending} />
+          maxLength={16} editable={!pending && !editing} />
       </View>
       {error && <ErrorView message={error} />}
       <Button title="Enregistrer le véhicule" icon="checkmark" onPress={submit} busy={pending} disabled={busy} />

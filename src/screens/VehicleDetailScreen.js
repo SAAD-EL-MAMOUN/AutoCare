@@ -41,7 +41,7 @@ export default function VehicleDetailScreen({ navigation, route }) {
   }
 
   function confirmDeletion() {
-    Alert.alert('Supprimer le véhicule ?', `Le véhicule ${vehicle.modelLabel} sera retiré du garage.`, [
+    Alert.alert('Retirer le véhicule ?', `Le véhicule ${vehicle.modelLabel} sera retiré du garage et son historique sera conservé.`, [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: deleteConfirmed },
     ]);
@@ -71,6 +71,8 @@ export default function VehicleDetailScreen({ navigation, route }) {
         <Button title="Définir comme véhicule actif" icon="checkmark-circle-outline" onPress={() => dispatch(selectVehicle(vehicleId))} />
       )}
       {error && <ErrorView message={error} />}
+      <Button title="Kilométrage et entretiens" icon="construct-outline"
+        onPress={() => navigation.navigate('VehicleTracking', { vehicleId })} />
       <Button title="Modifier" icon="create-outline" variant="secondary" disabled={busy}
         onPress={() => navigation.navigate('VehicleForm', { vehicleId })} />
       <Button title="Supprimer" icon="trash-outline" variant="danger" busy={deleting} disabled={busy} onPress={confirmDeletion} />

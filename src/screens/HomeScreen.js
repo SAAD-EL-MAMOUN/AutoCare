@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import Button from '../components/Button';
 import { layouts, ScrollScreen } from '../components/Screen';
 import { EmptyView, ErrorView, LoadingView } from '../components/StateView';
+import TrackingSummary, { useVehicleTracking } from '../components/TrackingSummary';
 import { activeVehicle, loadVehicles } from '../store/vehiclesSlice';
 import { colors } from '../theme';
 import { formatMileage } from '../utils/format';
@@ -11,6 +12,7 @@ import { formatMileage } from '../utils/format';
 export default function HomeScreen({ navigation }) {
   const dispatch = useDispatch();
   const vehicle = useSelector(activeVehicle);
+  const tracking = useVehicleTracking(vehicle);
   const { loadStatus, loadError, items } = useSelector((state) => state.vehicles);
   const loading = !vehicle && ['idle', 'loading'].includes(loadStatus);
 
@@ -35,6 +37,9 @@ export default function HomeScreen({ navigation }) {
           </View>
           <Button title="Voir le véhicule" icon="arrow-forward"
             onPress={() => navigation.navigate('VehicleDetail', { vehicleId: vehicle.id })} />
+          <TrackingSummary vehicle={vehicle} tracking={tracking} />
+          <Button title="Ouvrir le suivi" icon="construct-outline" variant="secondary"
+            onPress={() => navigation.navigate('VehicleTracking', { vehicleId: vehicle.id })} />
           {items.length > 1 && <Button title="Voir le garage" icon="car-outline" variant="secondary"
             onPress={() => navigation.navigate('Garage')} />}
         </>

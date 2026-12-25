@@ -1,6 +1,6 @@
 # AutoCare
 
-Application mobile de suivi des dépenses et de planification des entretiens automobiles. La phase 1 permet de créer un compte, de gérer ses véhicules et de sélectionner le véhicule affiché à l’accueil.
+Application mobile de suivi des dépenses et de planification des entretiens automobiles. La phase 2 ajoute les relevés kilométriques, l’historique et les prévisions d’entretien au compte et au garage.
 
 ## Installation sous Windows 11
 
@@ -53,9 +53,12 @@ Scannez le QR code dans Expo Go sur Android ou avec l’appareil photo sur iOS. 
 - `src/store` coordonne les appels asynchrones, les erreurs et la remise à zéro des données au changement de compte. `src/services` regroupe les accès Firebase, Axios et AsyncStorage.
 - `watchSession` observe Firebase Auth et `ensureProfile` crée le document `users/{uid}` s’il manque. AsyncStorage conserve la session et mémorise le véhicule actif par compte.
 - `listVehicles` filtre la collection `vehicles` par `ownerUid`. `listCarModels` utilise Axios pour interroger la collection `carModels` via l’API REST Firestore avec le jeton de l’utilisateur.
-- `vehicles` stocke le modèle, l’immatriculation, l’année et le kilométrage en km. `carModels` stocke aussi les intervalles d’entretien en km et en mois, qui sont des valeurs de démonstration. `mileageLogs`, `expenses` et `deadlines` seront ajoutées aux phases suivantes.
+- `vehicles` stocke aussi l’estimation hebdomadaire et les intervalles personnalisés. `mileageLogs` contient les compteurs datés. `expenses` contient les entretiens avec date, kilométrage, type, opération et coût en DH. Chaque document de suivi référence le véhicule et son propriétaire.
+- `recordMileage` enregistre la date et met à jour le compteur dans une transaction. Les règles vérifient ensemble les deux écritures. Le retrait d’un véhicule du garage l’archive et préserve son historique.
+- `dailyDistance` utilise les jours réellement écoulés entre le premier et le dernier des cinq relevés les plus récents. Avant deux dates distinctes, l’estimation hebdomadaire est divisée par sept. Les véhicules existants gardent leur compteur comme point de départ.
+- `predictMaintenance` compare la date projetée du seuil kilométrique et la date limite en mois. En cas de distance quotidienne nulle, la date civile peut toujours servir. Un entretien sans historique s’affiche avec l’état « Historique manquant ». Les intervalles du catalogue sont des valeurs de démonstration.
 
-## Vérifier la phase 1
+## Vérifier l’application
 
 ```powershell
 npm.cmd run doctor
@@ -75,7 +78,7 @@ npx.cmd --yes firebase-tools@16.0.1 emulators:start --only auth,firestore --proj
 npm.cmd run test:emulators
 ```
 
-Les tests valident les formulaires, la création de compte et la reconnexion, l’accès REST au catalogue, les opérations sur les véhicules et l’isolation de deux comptes.
+Les tests valident aussi les écritures atomiques du compteur, les entretiens, les prévisions, la personnalisation des intervalles et l’isolation du suivi entre deux comptes.
 
 Pour utiliser l’application avec ces émulateurs, définissez `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST` à `10.0.2.2` sur l’émulateur Android ou à l’adresse IP locale du PC sur un téléphone physique, puis relancez Expo. Avec le téléphone, autorisez l’accès local aux ports **8080** et **9099** sur le réseau privé si le pare-feu l’exige. Laissez cette variable vide pour utiliser le projet Firebase de l’équipe.
 
@@ -86,3 +89,12 @@ Pour utiliser l’application avec ces émulateurs, définissez `EXPO_PUBLIC_FIR
 3. Choisir le véhicule actif dans sa fiche, revenir à l’accueil et vérifier son kilométrage. Fermer puis rouvrir Expo Go pour vérifier la session et la sélection.
 4. Tenter de charger le catalogue en mode avion, rétablir la connexion et utiliser **Réessayer**.
 5. Annuler puis confirmer une suppression. Se déconnecter et vérifier que le bouton Retour ne réouvre pas le garage.
+
+### Scénario de suivi
+
+Republiez les règles Firestore de cette version avant d’essayer le suivi sur le projet de l’équipe.
+
+1. Depuis une fiche du Garage, ouvrir **Kilométrage et entretiens**. Saisir une estimation hebdomadaire et vérifier la moyenne estimée.
+2. Ajouter deux relevés espacés de 14 jours avec un écart de 140 km. Vérifier que la moyenne passe à 10 km/jour, puis essayer une date en double ou un compteur inférieur.
+3. Enregistrer une vidange avec son coût. Personnaliser ses intervalles en kilomètres et en mois et vérifier la première échéance. Répéter avec une intervention ancienne pour voir le statut « À faire ».
+4. Revenir à l’accueil et vérifier que le compteur et les prévisions du véhicule actif correspondent à sa fiche.

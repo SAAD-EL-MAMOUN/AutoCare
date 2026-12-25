@@ -1,5 +1,5 @@
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
+  collection, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, setDoc, updateDoc, where,
 } from 'firebase/firestore/lite';
 import { compareVehicles } from '../utils/format.js';
 
@@ -7,9 +7,11 @@ export async function listVehicles(db, ownerUid) {
   // Une requête sans filtre propriétaire serait refusée par les règles Firestore.
   const ownedVehicles = query(collection(db, 'vehicles'), where('ownerUid', '==', ownerUid));
   const result = await getDocs(ownedVehicles);
-  return result.docs.map((snapshot) => {
-    const { modelId, modelLabel, licensePlate, manufacturingYear, currentMileage } = snapshot.data();
-    return { id: snapshot.id, modelId, modelLabel, licensePlate, manufacturingYear, currentMileage };
+  return result.docs.filter((snapshot) => !snapshot.data().archived).map((snapshot) => {
+    const { modelId, modelLabel, licensePlate, manufacturingYear, currentMileage, weeklyEstimate, maintenanceRules } = snapshot.data();
+    return { id: snapshot.id, modelId, modelLabel, licensePlate, manufacturingYear, currentMileage,
+      ...(weeklyEstimate !== undefined ? { weeklyEstimate } : {}),
+      ...(maintenanceRules ? { maintenanceRules } : {}) };
   }).sort(compareVehicles);
 }
 
@@ -43,6 +45,10 @@ export async function updateVehicle(db, id, vehicle) {
 }
 
 export async function deleteVehicle(db, id) {
-  await deleteDoc(doc(db, 'vehicles', id));
+  const reference = doc(db, 'vehicles', id);
+  await runTransaction(db, async (transaction) => {
+    const existing = (await transaction.get(reference)).data();
+    if (!existing?.archived) transaction.update(reference, { archived: true, updatedAt: serverTimestamp() });
+  });
   return id;
 }

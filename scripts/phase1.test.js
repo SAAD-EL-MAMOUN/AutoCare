@@ -14,6 +14,8 @@ import { listCarModels } from '../src/services/catalog.js';
 import { ensureProfile } from '../src/services/profile.js';
 import { createVehicle, deleteVehicle, listVehicles, newVehicleId, updateVehicle } from '../src/services/vehicles.js';
 import { validateCredentials, validateVehicle } from '../src/utils/validation.js';
+import { loadTracking, recordMaintenance, recordMileage, saveTrackingSettings } from '../src/services/tracking.js';
+import { dailyDistance, parseDate, predictMaintenance } from '../src/utils/maintenance.js';
 
 const emulatorHost = '127.0.0.1';
 const projectId = 'demo-autocare';
@@ -44,6 +46,24 @@ test('Validation de la connexion et du formulaire véhicule', () => {
     assert.ok(validateVehicle({ ...form, currentMileage: mileage }).errors.currentMileage);
   }
   assert.ok(validateVehicle({ ...form, manufacturingYear: '9999' }).errors.manufacturingYear);
+});
+
+test('Distance réelle, échéance mensuelle et absence de données', () => {
+  assert.equal(parseDate('2026-02-29'), null);
+  assert.deepEqual(dailyDistance([], 140), { value: 20, estimated: true });
+  const january = parseDate('2024-01-31');
+  const february = parseDate('2024-02-14');
+  assert.deepEqual(dailyDistance([{ mileage: 100, date: january }, { mileage: 240, date: february }], 140),
+    { value: 10, estimated: false });
+  assert.deepEqual(dailyDistance([{ mileage: 100, date: january }, { mileage: 100, date: february }], 140),
+    { value: 0, estimated: false });
+  const rule = { intervalKm: 500, intervalMonths: 1 };
+  const last = { mileage: 100, date: january };
+  assert.equal(predictMaintenance(rule, null, 240, 0, february).status, 'unknown');
+  assert.equal(predictMaintenance(rule, last, 240, 0, february).dueDate, parseDate('2024-02-29'));
+  assert.equal(predictMaintenance(rule, last, 590, 10, february).dueDate, parseDate('2024-02-15'));
+  assert.equal(predictMaintenance(rule, last, 610, 0, february).status, 'overdue');
+  assert.equal(predictMaintenance({ intervalKm: 500, intervalMonths: null }, last, 240, 0, february).dueDate, null);
 });
 
 test('Authentification, API catalogue et isolation Firestore', async (context) => {
@@ -115,8 +135,44 @@ test('Authentification, API catalogue et isolation Firestore', async (context) =
       }
     });
 
-    await context.test('Suppression du véhicule et refus du catalogue après déconnexion', async () => {
+    await context.test('Relevés atomiques, entretiens privés et intervalles personnalisés', async () => {
+      const firstDate = parseDate('2024-01-10');
+      const secondDate = parseDate('2024-01-24');
+      const uid = firstUser.uid;
+      await assert.rejects(recordMileage(first.db, uid, vehicleId, { date: firstDate, mileage: 100 }));
+      await recordMileage(first.db, uid, vehicleId, { date: firstDate, mileage: 120000 });
+      await recordMileage(first.db, uid, vehicleId, { date: secondDate, mileage: 120140 });
+      await recordMileage(first.db, uid, vehicleId, { date: secondDate, mileage: 120140 });
+      await assert.rejects(recordMileage(first.db, uid, vehicleId, { date: firstDate + 86400000, mileage: 120150 }));
+      await assert.rejects(updateDoc(doc(first.db, 'vehicles', vehicleId), {
+        currentMileage: 130000, updatedAt: serverTimestamp(),
+      }), denied);
+      await recordMaintenance(first.db, uid, vehicleId, { date: secondDate, mileage: 120140, operation: 'oilChange', cost: 350.5 });
+      await recordMaintenance(first.db, uid, vehicleId, { date: secondDate, mileage: 120140, operation: 'oilChange', cost: 350.5 });
+      await assert.rejects(recordMaintenance(first.db, uid, vehicleId, {
+        date: secondDate, mileage: 130000, operation: 'brakePads', cost: 350.5,
+      }));
+      await saveTrackingSettings(first.db, uid, vehicleId, {
+        weeklyEstimate: 350, operation: 'oilChange', rule: { intervalKm: 9000, intervalMonths: 12 },
+      });
+      const { logs, expenses } = await loadTracking(first.db, uid, vehicleId);
+      assert.equal(logs.length, 2);
+      assert.equal(expenses.length, 1);
+      assert.equal(expenses[0].cost, 350.5);
+      const [saved] = await listVehicles(first.db, uid);
+      assert.equal(saved.currentMileage, 120140);
+      assert.equal(saved.maintenanceRules.oilChange.intervalKm, 9000);
+      await assert.rejects(loadTracking(second.db, uid, vehicleId), denied);
+      await assert.rejects(getDoc(doc(second.db, 'expenses', expenses[0].id)), denied);
+    });
+
+    await context.test('Archivage du véhicule et refus du catalogue après déconnexion', async () => {
       await deleteVehicle(first.db, vehicleId);
+      await deleteVehicle(first.db, vehicleId);
+      assert.equal((await loadTracking(first.db, firstUser.uid, vehicleId)).logs.length, 2);
+      await assert.rejects(recordMileage(first.db, firstUser.uid, vehicleId, {
+        date: parseDate('2024-02-01'), mileage: 122000,
+      }));
       vehicleId = null;
       assert.deepEqual(await listVehicles(first.db, firstUser.uid), []);
       await signOut(first.auth);

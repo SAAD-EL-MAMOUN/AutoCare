@@ -4,6 +4,7 @@ import { createVehicle, deleteVehicle, listVehicles, newVehicleId, updateVehicle
 import { readSelectedVehicle, writeSelectedVehicle } from '../services/preferences';
 import { errorMessage } from '../services/errors';
 import { compareVehicles } from '../utils/format';
+import { saveTracking } from './trackingSlice';
 
 function canRequest(_, { getState }) {
   const { session, vehicles } = getState();
@@ -101,7 +102,8 @@ const vehiclesSlice = createSlice({
       })
       .addCase(saveVehicle.fulfilled, (state, action) => {
         if (state.mutationId !== action.meta.requestId) return;
-        const vehicle = action.payload;
+        const previous = state.items.find((item) => item.id === action.payload.id);
+        const vehicle = { ...previous, ...action.payload };
         state.items = [...state.items.filter((item) => item.id !== vehicle.id), vehicle].sort(compareVehicles);
         state.mutationId = null;
       })
@@ -110,6 +112,10 @@ const vehiclesSlice = createSlice({
         state.items = state.items.filter((vehicle) => vehicle.id !== action.payload);
         if (state.selectedId === action.payload) state.selectedId = null;
         state.mutationId = null;
+      })
+      .addCase(saveTracking.fulfilled, (state, action) => {
+        const vehicle = state.items.find((item) => item.id === action.payload.id);
+        if (vehicle && action.payload.patch) Object.assign(vehicle, action.payload.patch);
       })
       .addMatcher(isAnyOf(saveVehicle.pending, removeVehicle.pending), (state, action) => {
         state.mutationId = action.meta.requestId;
