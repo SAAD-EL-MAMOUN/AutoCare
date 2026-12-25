@@ -3,6 +3,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { ScrollScreen } from './src/components/Screen';
 import { ErrorView } from './src/components/StateView';
+import ReminderSync from './src/components/ReminderSync';
 import AppNavigator from './src/navigation/AppNavigator';
 import { firebaseConfigured } from './src/services/firebase';
 import { store } from './src/store/store';
@@ -13,6 +14,7 @@ export default function App() {
       <StatusBar style="dark" />
       {firebaseConfigured ? (
         <Provider store={store}>
+          <ReminderSync />
           <AppNavigator />
         </Provider>
       ) : (

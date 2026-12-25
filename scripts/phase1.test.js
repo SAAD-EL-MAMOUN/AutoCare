@@ -14,7 +14,10 @@ import { listCarModels } from '../src/services/catalog.js';
 import { ensureProfile } from '../src/services/profile.js';
 import { createVehicle, deleteVehicle, listVehicles, newVehicleId, updateVehicle } from '../src/services/vehicles.js';
 import { validateCredentials, validateVehicle } from '../src/utils/validation.js';
-import { loadTracking, recordMaintenance, recordMileage, saveTrackingSettings } from '../src/services/tracking.js';
+import { loadExpenses, loadTracking, newFuelId, recordFuel, recordMaintenance, recordMileage, saveTrackingSettings } from '../src/services/tracking.js';
+import { deleteDeadline, listDeadlines, newDeadlineId, writeDeadline } from '../src/services/deadlines.js';
+import { deadlineStatus, reminderDates } from '../src/utils/deadlines.js';
+import { fuelConsumption, monthlyExpenses } from '../src/utils/expenses.js';
 import { dailyDistance, parseDate, predictMaintenance } from '../src/utils/maintenance.js';
 
 const emulatorHost = '127.0.0.1';
@@ -64,6 +67,25 @@ test('Distance réelle, échéance mensuelle et absence de données', () => {
   assert.equal(predictMaintenance(rule, last, 590, 10, february).dueDate, parseDate('2024-02-15'));
   assert.equal(predictMaintenance(rule, last, 610, 0, february).status, 'overdue');
   assert.equal(predictMaintenance({ intervalKm: 500, intervalMonths: null }, last, 240, 0, february).dueDate, null);
+});
+
+test('Consommation de plein à plein, dépenses mensuelles et dates de rappel', () => {
+  const date = parseDate('2026-01-10');
+  const entries = [
+    { type: 'fuel', date, mileage: 100, liters: 40, fullTank: true, cost: 400 },
+    { type: 'fuel', date, mileage: 220, liters: 10, fullTank: false, cost: 100.25 },
+    { type: 'fuel', date, mileage: 500, liters: 22, fullTank: true, cost: 220.25 },
+    { type: 'fuel', date, mileage: 600, liters: 12, fullTank: false, cost: 120 },
+    { type: 'maintenance', date, cost: 325.50 },
+  ];
+  assert.equal(fuelConsumption(entries).value, 8);
+  assert.equal(fuelConsumption(entries.slice(0, 2)), null);
+  assert.deepEqual(monthlyExpenses(entries, new Date(2026, 0, 15), 1).map(({ key, fuel, maintenance }) =>
+    [key, fuel, maintenance]), [['2026-01', 840.5, 325.5]]);
+  assert.equal(reminderDates(date, 7, new Date(2026, 0, 1).getTime()), new Date(2026, 0, 3, 9).getTime());
+  assert.equal(reminderDates(date, 7, new Date(2026, 0, 9).getTime()), new Date(2026, 0, 10, 9).getTime());
+  assert.equal(reminderDates(date, 7, new Date(2026, 0, 11).getTime()), null);
+  assert.equal(deadlineStatus(date, date).label, 'Aujourd’hui');
 });
 
 test('Authentification, API catalogue et isolation Firestore', async (context) => {
@@ -166,10 +188,50 @@ test('Authentification, API catalogue et isolation Firestore', async (context) =
       await assert.rejects(getDoc(doc(second.db, 'expenses', expenses[0].id)), denied);
     });
 
+    await context.test('Plein, relevé, compteur et dépense restent atomiques et privés', async () => {
+      const uid = firstUser.uid;
+      const date = parseDate('2024-02-01');
+      const fullTank = { expenseId: newFuelId(first.db), date, mileage: 120200, liters: 45, cost: 500, fullTank: true };
+      await recordFuel(first.db, uid, vehicleId, fullTank);
+      await recordFuel(first.db, uid, vehicleId, fullTank);
+      await recordFuel(first.db, uid, vehicleId, {
+        ...fullTank, expenseId: newFuelId(first.db), mileage: 120350, liters: 10, cost: 100, fullTank: false,
+      });
+      await recordFuel(first.db, uid, vehicleId, {
+        ...fullTank, expenseId: newFuelId(first.db), date: parseDate('2024-02-07'), mileage: 120700, liters: 25, cost: 250,
+      });
+      const { logs, expenses } = await loadTracking(first.db, uid, vehicleId);
+      assert.equal(logs.length, 5);
+      assert.equal(fuelConsumption(expenses).value, 7);
+      assert.equal((await loadExpenses(first.db, uid)).length, 4);
+      assert.equal((await loadExpenses(second.db, secondUser.uid)).length, 0);
+      assert.equal((await listVehicles(first.db, uid))[0].currentMileage, 120700);
+      await assert.rejects(setDoc(doc(first.db, 'expenses', 'without-log'), {
+        ownerUid: uid, vehicleId, type: 'fuel', date: new Date('2024-02-07'),
+        mileage: 120700, liters: 5, cost: 40, fullTank: true, createdAt: serverTimestamp(),
+      }), denied);
+      await assert.rejects(recordFuel(second.db, secondUser.uid, vehicleId, { ...fullTank, expenseId: newFuelId(second.db) }), denied);
+    });
+
+    await context.test('Création, mise à jour, suppression et isolation des échéances', async () => {
+      const id = newDeadlineId(first.db);
+      const uid = firstUser.uid;
+      const values = { vehicleId, kind: 'insurance', label: 'Assurance', date: parseDate('2028-06-01'), leadDays: 7 };
+      await writeDeadline(first.db, uid, id, values, false);
+      await writeDeadline(first.db, uid, id, { ...values, leadDays: 14 }, true);
+      assert.deepEqual(await listDeadlines(first.db, uid), [{ id, ...values, leadDays: 14 }]);
+      await assert.rejects(listDeadlines(second.db, uid), denied);
+      await assert.rejects(deleteDeadline(second.db, id), denied);
+      await assert.rejects(writeDeadline(second.db, secondUser.uid, newDeadlineId(second.db), values, false), denied);
+      await deleteDeadline(first.db, id);
+      await deleteDeadline(first.db, id);
+      assert.deepEqual(await listDeadlines(first.db, uid), []);
+    });
+
     await context.test('Archivage du véhicule et refus du catalogue après déconnexion', async () => {
       await deleteVehicle(first.db, vehicleId);
       await deleteVehicle(first.db, vehicleId);
-      assert.equal((await loadTracking(first.db, firstUser.uid, vehicleId)).logs.length, 2);
+      assert.equal((await loadTracking(first.db, firstUser.uid, vehicleId)).logs.length, 5);
       await assert.rejects(recordMileage(first.db, firstUser.uid, vehicleId, {
         date: parseDate('2024-02-01'), mileage: 122000,
       }));

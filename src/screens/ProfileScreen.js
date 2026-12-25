@@ -8,12 +8,16 @@ import { ErrorView } from '../components/StateView';
 import { endSession } from '../services/auth';
 import { errorMessage } from '../services/errors';
 import { syncProfile } from '../store/sessionSlice';
+import { reminderFailure, reminderPreference } from '../store/deadlinesSlice';
+import { setRemindersEnabled } from '../services/reminders';
 import { colors } from '../theme';
 
 export default function ProfileScreen() {
   const dispatch = useDispatch();
   const { user, profileError } = useSelector((state) => state.session);
+  const { enabled, reminderError } = useSelector((state) => state.deadlines);
   const [pending, setPending] = useState(false);
+  const [reminderPending, setReminderPending] = useState(false);
   const [error, setError] = useState(null);
 
   async function logout() {
@@ -29,6 +33,22 @@ export default function ProfileScreen() {
     }
   }
 
+  async function toggleReminders() {
+    if (!user || reminderPending) return;
+    setReminderPending(true);
+    await dispatch(async (send, getState) => {
+      try {
+        const saved = await setRemindersEnabled(user.uid, !enabled);
+        if (getState().session.user?.uid !== user.uid) return;
+        if (saved) send(reminderPreference(!enabled));
+        send(reminderFailure(saved ? null : 'Autorisez les notifications dans les réglages du téléphone.'));
+      } catch {
+        if (getState().session.user?.uid === user.uid) send(reminderFailure('Impossible de modifier les rappels.'));
+      }
+    });
+    setReminderPending(false);
+  }
+
   return (
     <ScrollScreen top>
       <Text style={layouts.title}>Profil</Text>
@@ -40,6 +60,13 @@ export default function ProfileScreen() {
         </View>
       </View>
       {profileError && <ErrorView message={profileError} onRetry={() => dispatch(syncProfile())} />}
+      <View style={[layouts.card, layouts.stack]}>
+        <Text style={styles.label}>Rappels sur cet appareil</Text>
+        <Text style={layouts.body}>Relevé hebdomadaire le dimanche à 18 h et rappels des échéances de vos véhicules.</Text>
+        {reminderError && <ErrorView message={reminderError} />}
+        <Button title={enabled ? 'Désactiver les rappels' : 'Activer les rappels'} icon="notifications-outline"
+          variant="secondary" busy={reminderPending} disabled={pending} onPress={toggleReminders} />
+      </View>
       {error && <ErrorView message={error} />}
       <Button title="Se déconnecter" icon="log-out-outline" variant="secondary" busy={pending} onPress={logout} />
     </ScrollScreen>

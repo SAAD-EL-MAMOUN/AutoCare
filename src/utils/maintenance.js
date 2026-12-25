@@ -29,7 +29,11 @@ export function formatDate(date) {
 }
 
 export function dailyDistance(logs, weeklyEstimate) {
-  const recent = [...logs].sort((a, b) => a.date - b.date).slice(-5);
+  const byDay = new Map();
+  for (const log of logs) {
+    if (!byDay.has(log.date) || log.mileage > byDay.get(log.date).mileage) byDay.set(log.date, log);
+  }
+  const recent = [...byDay.values()].sort((a, b) => a.date - b.date).slice(-5);
   const first = recent[0];
   const last = recent.at(-1);
   if (first && last.date > first.date && last.mileage >= first.mileage) {

@@ -73,6 +73,8 @@ export default function VehicleDetailScreen({ navigation, route }) {
       {error && <ErrorView message={error} />}
       <Button title="Kilométrage et entretiens" icon="construct-outline"
         onPress={() => navigation.navigate('VehicleTracking', { vehicleId })} />
+      <Button title="Échéances administratives" icon="calendar-outline" variant="secondary"
+        onPress={() => navigation.navigate('Deadlines', { vehicleId })} />
       <Button title="Modifier" icon="create-outline" variant="secondary" disabled={busy}
         onPress={() => navigation.navigate('VehicleForm', { vehicleId })} />
       <Button title="Supprimer" icon="trash-outline" variant="danger" busy={deleting} disabled={busy} onPress={confirmDeletion} />

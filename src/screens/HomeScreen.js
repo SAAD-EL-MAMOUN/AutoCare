@@ -8,13 +8,21 @@ import TrackingSummary, { useVehicleTracking } from '../components/TrackingSumma
 import { activeVehicle, loadVehicles } from '../store/vehiclesSlice';
 import { colors } from '../theme';
 import { formatMileage } from '../utils/format';
+import { money, monthlyExpenses } from '../utils/expenses';
+import { fetchDeadlines } from '../store/deadlinesSlice';
+import { DeadlineRow } from './DeadlineScreen';
+import { parseDate, todayDate } from '../utils/maintenance';
 
 export default function HomeScreen({ navigation }) {
   const dispatch = useDispatch();
   const vehicle = useSelector(activeVehicle);
   const tracking = useVehicleTracking(vehicle);
+  const { items: deadlines, error: deadlineError, status: deadlineStatus } = useSelector((state) => state.deadlines);
   const { loadStatus, loadError, items } = useSelector((state) => state.vehicles);
   const loading = !vehicle && ['idle', 'loading'].includes(loadStatus);
+  const [month] = monthlyExpenses(tracking.expenses, new Date(), 1);
+  const today = parseDate(todayDate());
+  const nextDeadlines = deadlines.filter((item) => item.vehicleId === vehicle?.id && item.date >= today).slice(0, 3);
 
   return (
     <ScrollScreen top>
@@ -38,8 +46,16 @@ export default function HomeScreen({ navigation }) {
           <Button title="Voir le véhicule" icon="arrow-forward"
             onPress={() => navigation.navigate('VehicleDetail', { vehicleId: vehicle.id })} />
           <TrackingSummary vehicle={vehicle} tracking={tracking} />
+          {tracking.status === 'ready' && <View style={layouts.card}>
+            <Text style={layouts.body}>Dépenses du mois · {money.format(month.fuel + month.maintenance)} DH</Text>
+          </View>}
           <Button title="Ouvrir le suivi" icon="construct-outline" variant="secondary"
             onPress={() => navigation.navigate('VehicleTracking', { vehicleId: vehicle.id })} />
+          {deadlineError && <ErrorView message={deadlineError} onRetry={() => dispatch(fetchDeadlines())} />}
+          {nextDeadlines.map((item) => <DeadlineRow key={item.id} item={item} />)}
+          {deadlineStatus === 'ready' && nextDeadlines.length === 0 && <Text style={layouts.body}>Aucune échéance administrative à venir.</Text>}
+          <Button title="Voir les échéances" icon="calendar-outline" variant="secondary"
+            onPress={() => navigation.navigate('Deadlines', { vehicleId: vehicle.id })} />
           {items.length > 1 && <Button title="Voir le garage" icon="car-outline" variant="secondary"
             onPress={() => navigation.navigate('Garage')} />}
         </>

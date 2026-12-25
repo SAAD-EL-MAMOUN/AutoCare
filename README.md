@@ -1,6 +1,6 @@
 # AutoCare
 
-Application mobile de suivi des dépenses et de planification des entretiens automobiles. La phase 2 ajoute les relevés kilométriques, l’historique et les prévisions d’entretien au compte et au garage.
+Application mobile de suivi des dépenses et de planification des entretiens automobiles. La phase 3 ajoute les pleins, les statistiques mensuelles, les échéances administratives et les rappels locaux.
 
 ## Installation sous Windows 11
 
@@ -53,10 +53,12 @@ Scannez le QR code dans Expo Go sur Android ou avec l’appareil photo sur iOS. 
 - `src/store` coordonne les appels asynchrones, les erreurs et la remise à zéro des données au changement de compte. `src/services` regroupe les accès Firebase, Axios et AsyncStorage.
 - `watchSession` observe Firebase Auth et `ensureProfile` crée le document `users/{uid}` s’il manque. AsyncStorage conserve la session et mémorise le véhicule actif par compte.
 - `listVehicles` filtre la collection `vehicles` par `ownerUid`. `listCarModels` utilise Axios pour interroger la collection `carModels` via l’API REST Firestore avec le jeton de l’utilisateur.
-- `vehicles` stocke aussi l’estimation hebdomadaire et les intervalles personnalisés. `mileageLogs` contient les compteurs datés. `expenses` contient les entretiens avec date, kilométrage, type, opération et coût en DH. Chaque document de suivi référence le véhicule et son propriétaire.
+- `vehicles` stocke aussi l’estimation hebdomadaire et les intervalles personnalisés. `mileageLogs` contient les compteurs datés. `expenses` contient les entretiens et les pleins. Les deux types partagent la date, le kilométrage et le montant en DH. Un plein ajoute le volume en litres et l’état du réservoir. Chaque document de suivi référence le véhicule et son propriétaire.
 - `recordMileage` enregistre la date et met à jour le compteur dans une transaction. Les règles vérifient ensemble les deux écritures. Le retrait d’un véhicule du garage l’archive et préserve son historique.
-- `dailyDistance` utilise les jours réellement écoulés entre le premier et le dernier des cinq relevés les plus récents. Avant deux dates distinctes, l’estimation hebdomadaire est divisée par sept. Les véhicules existants gardent leur compteur comme point de départ.
+- `dailyDistance` utilise les jours réellement écoulés entre le premier et le dernier des cinq jours de relevés les plus récents. Lorsque plusieurs compteurs ont été saisis le même jour, le calcul retient le kilométrage le plus élevé. Avant deux dates distinctes, l’estimation hebdomadaire est divisée par sept. Les véhicules existants gardent leur compteur comme point de départ.
 - `predictMaintenance` compare la date projetée du seuil kilométrique et la date limite en mois. En cas de distance quotidienne nulle, la date civile peut toujours servir. Un entretien sans historique s’affiche avec l’état « Historique manquant ». Les intervalles du catalogue sont des valeurs de démonstration.
+- `recordFuel` enregistre le plein, le relevé et le compteur dans une transaction. Comme pour les relevés, la date ne peut pas précéder la dernière date enregistrée. La consommation divise les litres des pleins intermédiaires et du plein complet final par les kilomètres séparant les deux pleins complets, puis multiplie par 100.
+- `deadlines` contient les échéances par véhicule. Les dates et délais sont dans Firestore, la préférence de rappel et la programmation sont locales à l’appareil. Dans **Profil**, activez les rappels et accordez la permission de notification. AutoCare programme un rappel de kilométrage chaque dimanche à 18 h et les échéances à 9 h au jour demandé. Si le jour demandé est passé, la date d’expiration sert de dernier créneau quand elle est encore à venir. La déconnexion retire les rappels de l’appareil.
 
 ## Vérifier l’application
 
@@ -78,7 +80,7 @@ npx.cmd --yes firebase-tools@16.0.1 emulators:start --only auth,firestore --proj
 npm.cmd run test:emulators
 ```
 
-Les tests valident aussi les écritures atomiques du compteur, les entretiens, les prévisions, la personnalisation des intervalles et l’isolation du suivi entre deux comptes.
+Les tests valident aussi les écritures atomiques du compteur et des pleins, les prévisions, le calcul de consommation, les totaux mensuels, les échéances et l’isolation entre comptes.
 
 Pour utiliser l’application avec ces émulateurs, définissez `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST` à `10.0.2.2` sur l’émulateur Android ou à l’adresse IP locale du PC sur un téléphone physique, puis relancez Expo. Avec le téléphone, autorisez l’accès local aux ports **8080** et **9099** sur le réseau privé si le pare-feu l’exige. Laissez cette variable vide pour utiliser le projet Firebase de l’équipe.
 
@@ -98,3 +100,10 @@ Republiez les règles Firestore de cette version avant d’essayer le suivi sur 
 2. Ajouter deux relevés espacés de 14 jours avec un écart de 140 km. Vérifier que la moyenne passe à 10 km/jour, puis essayer une date en double ou un compteur inférieur.
 3. Enregistrer une vidange avec son coût. Personnaliser ses intervalles en kilomètres et en mois et vérifier la première échéance. Répéter avec une intervention ancienne pour voir le statut « À faire ».
 4. Revenir à l’accueil et vérifier que le compteur et les prévisions du véhicule actif correspondent à sa fiche.
+
+### Scénario carburant et échéances
+
+1. Enregistrer un plein complet, puis un plein partiel de 10 L et un nouveau plein complet de 25 L, avec 500 km entre les deux pleins complets. Le suivi doit afficher 7 L/100 km.
+2. Ouvrir **Statistiques**, sélectionner un mois sur le graphique et filtrer l’historique par véhicule et par type. Comparer les montants avec le total de l’accueil pour le véhicule sélectionné.
+3. Ajouter une échéance dans la fiche du véhicule. Vérifier qu’elle apparaît dans sa liste et dans l’accueil. La modifier puis la supprimer.
+4. Sur un téléphone, activer les rappels dans **Profil**. Pour vérifier la réception, créer une échéance dont le rappel est prévu le lendemain à 9 h et vérifier la notification, puis la désactiver depuis le profil. La livraison dépend des permissions et des réglages du téléphone.

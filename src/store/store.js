@@ -3,8 +3,9 @@ import catalog from './catalogSlice';
 import session, { sessionChanged } from './sessionSlice';
 import vehicles from './vehiclesSlice';
 import tracking, { saveTracking } from './trackingSlice';
+import deadlines from './deadlinesSlice';
 
-const reducer = combineReducers({ session, catalog, vehicles, tracking });
+const reducer = combineReducers({ session, catalog, vehicles, tracking, deadlines });
 
 export const store = configureStore({
   reducer(state, action) {

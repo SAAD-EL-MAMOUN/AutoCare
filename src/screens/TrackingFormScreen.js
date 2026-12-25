@@ -1,14 +1,14 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Switch, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Button from '../components/Button';
 import Field from '../components/Field';
 import { layouts, ScrollScreen } from '../components/Screen';
 import { EmptyView, ErrorView } from '../components/StateView';
-import { saveTracking } from '../store/trackingSlice';
+import { reserveFuelId, saveTracking } from '../store/trackingSlice';
 import { operationLabels, parseDate, todayDate } from '../utils/maintenance';
 
-export const trackingTitles = { mileage: 'Nouveau relevé', maintenance: 'Entretien effectué', settings: 'Paramètres du suivi' };
+export const trackingTitles = { mileage: 'Nouveau relevé', maintenance: 'Entretien effectué', fuel: 'Nouveau plein', settings: 'Paramètres du suivi' };
 const operations = Object.keys(operationLabels);
 const integer = (value, max) => /^\d+$/.test(value.trim()) && Number.isSafeInteger(Number(value)) && Number(value) <= max;
 
@@ -19,6 +19,9 @@ export default function TrackingFormScreen({ navigation, route }) {
   const [date, setDate] = useState(todayDate);
   const [mileage, setMileage] = useState(String(vehicle?.currentMileage ?? ''));
   const [cost, setCost] = useState('');
+  const [liters, setLiters] = useState('');
+  const [fullTank, setFullTank] = useState(false);
+  const fuelId = useRef(null);
   const [operation, setOperation] = useState(operations[0]);
   const [weekly, setWeekly] = useState(String(vehicle?.weeklyEstimate ?? ''));
   const [km, setKm] = useState(String(vehicle?.maintenanceRules?.[operations[0]]?.intervalKm ?? ''));
@@ -27,6 +30,7 @@ export default function TrackingFormScreen({ navigation, route }) {
   const [error, setError] = useState(null);
   const settings = mode === 'settings';
   const maintenance = mode === 'maintenance';
+  const fuel = mode === 'fuel';
 
   function changeOperation(value) {
     setOperation(value);
@@ -52,12 +56,18 @@ export default function TrackingFormScreen({ navigation, route }) {
       throw new Error('Saisissez une date valide au format AAAA-MM-JJ, au plus tard aujourd’hui.');
     }
     if (!integer(mileage, Number.MAX_SAFE_INTEGER)) throw new Error('Saisissez un kilométrage entier positif ou nul.');
-    if (!maintenance) return { date: parsed, mileage: Number(mileage) };
+    if (!maintenance && !fuel) return { date: parsed, mileage: Number(mileage) };
     const price = cost.trim().replace(',', '.');
     if (!/^\d+(\.\d{1,2})?$/.test(price) || Number(price) > 999999.99) {
       throw new Error('Saisissez un montant en DH avec deux décimales au maximum.');
     }
-    return { date: parsed, mileage: Number(mileage), operation, cost: Number(price) };
+    const values = { date: parsed, mileage: Number(mileage), cost: Number(price) };
+    if (maintenance) return { ...values, operation };
+    const volume = liters.trim().replace(',', '.');
+    if (!/^\d+(\.\d{1,3})?$/.test(volume) || Number(volume) <= 0 || Number(volume) > 10000) {
+      throw new Error('Saisissez un volume positif en litres, avec trois décimales au maximum.');
+    }
+    return { ...values, liters: Number(volume), fullTank };
   }
 
   async function submit() {
@@ -65,6 +75,10 @@ export default function TrackingFormScreen({ navigation, route }) {
     setError(null);
     try {
       const values = validatedValues();
+      if (fuel) {
+        fuelId.current ??= reserveFuelId();
+        values.expenseId = fuelId.current;
+      }
       setPending(true);
       await dispatch(saveTracking({ id: vehicleId, mode, values })).unwrap();
       navigation.goBack();
@@ -89,7 +103,14 @@ export default function TrackingFormScreen({ navigation, route }) {
         {operations.map((type) => <Button key={type} title={operationLabels[type]}
           variant={operation === type ? 'primary' : 'secondary'} disabled={pending} onPress={() => changeOperation(type)} />)}
       </View>}
-      {maintenance && <Field label="Coût (DH)" value={cost} onChangeText={setCost} keyboardType="decimal-pad" editable={!pending} />}
+      {(maintenance || fuel) && <Field label="Coût (DH)" value={cost} onChangeText={setCost} keyboardType="decimal-pad" editable={!pending} />}
+      {fuel && <>
+        <Field label="Volume (L)" value={liters} onChangeText={setLiters} keyboardType="decimal-pad" editable={!pending} />
+        <View style={layouts.card}>
+          <Text style={layouts.body}>Réservoir complètement rempli</Text>
+          <Switch accessibilityLabel="Réservoir complètement rempli" value={fullTank} onValueChange={setFullTank} disabled={pending} />
+        </View>
+      </>}
       {settings && <>
         <Text style={layouts.body}>Enregistrez l’intervalle de l’opération sélectionnée. Laissez les deux champs vides pour revenir à sa règle de démonstration, si elle existe.</Text>
         <Field label="Intervalle (km)" value={km} onChangeText={setKm} keyboardType="number-pad" editable={!pending} />

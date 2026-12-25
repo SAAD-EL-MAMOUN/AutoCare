@@ -10,6 +10,7 @@ import VehicleDetailScreen from '../screens/VehicleDetailScreen';
 import VehicleFormScreen from '../screens/VehicleFormScreen';
 import TrackingFormScreen, { trackingTitles } from '../screens/TrackingFormScreen';
 import VehicleTrackingScreen from '../screens/VehicleTrackingScreen';
+import DeadlineScreen, { DeadlineFormScreen } from '../screens/DeadlineScreen';
 import { watchSession } from '../services/auth';
 import { errorMessage } from '../services/errors';
 import { sessionChanged, sessionFailed, sessionLoading, syncProfile } from '../store/sessionSlice';
@@ -73,6 +74,9 @@ export default function AppNavigator() {
             <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
             <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} options={{ title: 'Détails du véhicule' }} />
             <Stack.Screen name="VehicleTracking" component={VehicleTrackingScreen} options={{ title: 'Suivi du véhicule' }} />
+            <Stack.Screen name="Deadlines" component={DeadlineScreen} options={{ title: 'Échéances' }} />
+            <Stack.Screen name="DeadlineForm" component={DeadlineFormScreen}
+              options={({ route }) => ({ title: route.params?.deadlineId ? 'Modifier l’échéance' : 'Nouvelle échéance' })} />
             <Stack.Screen name="TrackingForm" component={TrackingFormScreen}
               options={({ route }) => ({ title: trackingTitles[route.params?.mode] ?? 'Suivi du véhicule' })} />
             <Stack.Screen name="VehicleForm" component={VehicleFormScreen} options={({ route }) => ({

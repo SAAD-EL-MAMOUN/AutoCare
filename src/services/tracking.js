@@ -6,9 +6,10 @@ export function trackingError(message) {
   return Object.assign(new Error(message), { code: 'tracking/validation' });
 }
 
-async function listRecords(db, collectionName, uid, vehicleId, extra = []) {
-  const snapshot = await getDocs(query(collection(db, collectionName),
-    where('ownerUid', '==', uid), where('vehicleId', '==', vehicleId), ...extra));
+async function listRecords(db, collectionName, uid, vehicleId) {
+  const filters = [where('ownerUid', '==', uid)];
+  if (vehicleId) filters.push(where('vehicleId', '==', vehicleId));
+  const snapshot = await getDocs(query(collection(db, collectionName), ...filters));
   return snapshot.docs.map((record) => {
     const data = record.data();
     return { ...data, id: record.id, date: data.date.toMillis(), createdAt: data.createdAt.toMillis() };
@@ -18,9 +19,13 @@ async function listRecords(db, collectionName, uid, vehicleId, extra = []) {
 export async function loadTracking(db, uid, vehicleId) {
   const [logs, expenses] = await Promise.all([
     listRecords(db, 'mileageLogs', uid, vehicleId),
-    listRecords(db, 'expenses', uid, vehicleId, [where('type', '==', 'maintenance')]),
+    listRecords(db, 'expenses', uid, vehicleId),
   ]);
   return { logs, expenses };
+}
+
+export function loadExpenses(db, uid) {
+  return listRecords(db, 'expenses', uid);
 }
 
 function vehicleData(snapshot, uid) {
@@ -39,8 +44,8 @@ export async function recordMileage(db, uid, vehicleId, { date, mileage }) {
       if (previous.mileage !== mileage) throw trackingError('Un relevé existe déjà à cette date.');
       return { currentMileage: vehicle.currentMileage };
     }
-    if (vehicle.lastMileageDate && date <= vehicle.lastMileageDate.toMillis()) {
-      throw trackingError('La date doit suivre celle du dernier relevé.');
+    if (vehicle.lastMileageDate && date < vehicle.lastMileageDate.toMillis()) {
+      throw trackingError('La date ne peut pas précéder le dernier relevé.');
     }
     if (mileage < vehicle.currentMileage) throw trackingError('Le kilométrage doit atteindre au moins le kilométrage actuel.');
 
@@ -50,6 +55,38 @@ export async function recordMileage(db, uid, vehicleId, { date, mileage }) {
     transaction.update(vehicleRef, {
       currentMileage: mileage, lastMileageDate: timestamp,
       lastMileageLogId: logRef.id, updatedAt: serverTimestamp(),
+    });
+    return { currentMileage: mileage };
+  });
+}
+
+export function newFuelId(db) {
+  return doc(collection(db, 'expenses')).id;
+}
+
+export async function recordFuel(db, uid, vehicleId, { expenseId, date, mileage, cost, liters, fullTank }) {
+  const vehicleRef = doc(db, 'vehicles', vehicleId);
+  const expenseRef = doc(db, 'expenses', expenseId);
+  const logRef = doc(db, 'mileageLogs', expenseId);
+  return runTransaction(db, async (transaction) => {
+    const vehicle = vehicleData(await transaction.get(vehicleRef), uid);
+    const existing = (await transaction.get(expenseRef)).data();
+    if (existing) {
+      if (existing.type === 'fuel' && existing.vehicleId === vehicleId && existing.date.toMillis() === date
+        && existing.mileage === mileage && existing.cost === cost && existing.liters === liters
+        && existing.fullTank === fullTank) return { currentMileage: vehicle.currentMileage };
+      throw trackingError('Ce plein est déjà enregistré. Rouvrez le formulaire pour un autre plein.');
+    }
+    if (vehicle.lastMileageDate && date < vehicle.lastMileageDate.toMillis()) {
+      throw trackingError('La date du plein ne peut pas précéder le dernier relevé.');
+    }
+    if (mileage < vehicle.currentMileage) throw trackingError('Le compteur du plein doit atteindre le kilométrage actuel.');
+    const timestamp = Timestamp.fromMillis(date);
+    const shared = { ownerUid: uid, vehicleId, date: timestamp, mileage, createdAt: serverTimestamp() };
+    transaction.set(expenseRef, { ...shared, type: 'fuel', cost, liters, fullTank });
+    transaction.set(logRef, shared);
+    transaction.update(vehicleRef, {
+      currentMileage: mileage, lastMileageDate: timestamp, lastMileageLogId: expenseId, updatedAt: serverTimestamp(),
     });
     return { currentMileage: mileage };
   });

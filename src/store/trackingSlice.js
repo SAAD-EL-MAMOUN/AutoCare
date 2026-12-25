@@ -1,14 +1,18 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { getFirebase } from '../services/firebase';
 import { errorMessage } from '../services/errors';
-import { loadTracking, recordMaintenance, recordMileage, saveTrackingSettings } from '../services/tracking';
+import { loadExpenses, loadTracking, newFuelId, recordFuel, recordMaintenance, recordMileage, saveTrackingSettings } from '../services/tracking';
 
 const empty = { logs: [], expenses: [], status: 'idle', error: null };
 export const vehicleTracking = (state, id) => state.tracking[id] ?? empty;
+export const allExpensesKey = '__expenses__';
+export const reserveFuelId = () => newFuelId(getFirebase().db);
 
 export const fetchTracking = createAsyncThunk('tracking/fetch', async (id, { getState, rejectWithValue }) => {
   try {
-    return await loadTracking(getFirebase().db, getState().session.user.uid, id);
+    const db = getFirebase().db;
+    const uid = getState().session.user.uid;
+    return id === allExpensesKey ? { logs: [], expenses: await loadExpenses(db, uid) } : await loadTracking(db, uid, id);
   } catch (error) {
     return rejectWithValue(errorMessage(error, 'Impossible de charger le suivi du véhicule.'));
   }
@@ -22,9 +26,15 @@ export const saveTracking = createAsyncThunk('tracking/save', async ({ id, mode,
     const db = getFirebase().db;
     let patch;
     if (mode === 'mileage') patch = await recordMileage(db, uid, id, values);
+    if (mode === 'fuel') patch = await recordFuel(db, uid, id, values);
     if (mode === 'maintenance') await recordMaintenance(db, uid, id, values);
     if (mode === 'settings') patch = await saveTrackingSettings(db, uid, id, values);
-    if (getState().session.user?.uid === uid) dispatch(fetchTracking(id));
+    if (getState().session.user?.uid === uid) {
+      dispatch(fetchTracking(id));
+      if ((mode === 'fuel' || mode === 'maintenance') && vehicleTracking(getState(), allExpensesKey).status !== 'idle') {
+        dispatch(fetchTracking(allExpensesKey));
+      }
+    }
     return { patch, id, uid };
   } catch (error) {
     return rejectWithValue(error.code === 'tracking/validation'
