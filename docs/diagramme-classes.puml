@@ -1,0 +1,169 @@
+@startuml AutoCare
+title AutoCare - Diagramme de classes métier
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam class {
+    BackgroundColor #F3F6F4
+    BorderColor #006755
+    ArrowColor #506461
+    FontColor #102B29
+    HeaderBackgroundColor #DFF2E9
+}
+
+class Utilisateur {
+    - uid : String
+    - email : String
+    - dateCreation : Date
+    --
+    + inscrire()
+    + seConnecter()
+    + seDeconnecter()
+    + selectionnerVehicule()
+}
+
+class Vehicule {
+    - id : String
+    - immatriculation : String
+    - nomModele : String
+    - anneeFabrication : int
+    - kilometrageActuel : int
+    - estimationHebdomadaire : int
+    - archive : Boolean
+    - dateCreation : Date
+    - dateModification : Date
+    --
+    + ajouter()
+    + modifier()
+    + archiver()
+    + actualiserKilometrage()
+    + calculerMoyenneJournaliere() : double
+}
+
+class ModeleVehicule {
+    - id : String
+    - nom : String
+    - demonstration : Boolean
+    + obtenirReglesEntretien()
+}
+
+class ReleveKilometrique {
+    - id : String
+    - date : Date
+    - kilometrage : int
+    - dateCreation : Date
+    + enregistrer()
+}
+
+abstract class Depense {
+    - id : String
+    - date : Date
+    - kilometrage : int
+    - montant : double
+    - dateCreation : Date
+    + enregistrer()
+}
+
+class Carburant {
+    - volumeLitres : double
+    - pleinComplet : Boolean
+    + calculerConsommation() : double
+}
+
+class Entretien {
+    - operation : TypeEntretien
+    + enregistrerEntretien()
+}
+
+class RegleEntretien {
+    - operation : TypeEntretien
+    - intervalleKm : int
+    - intervalleMois : int
+    + personnaliser()
+}
+
+class PrevisionEntretien <<calculée>> {
+    - prochainKilometrage : int
+    - distanceRestante : int
+    - joursRestants : int
+    - dateEstimee : Date
+    - progression : double
+    - statut : StatutEntretien
+    + calculerPrevision()
+    + determinerStatut()
+}
+
+enum TypeEntretien {
+    VIDANGE
+    FILTRE_A_AIR
+    PLAQUETTES_DE_FREIN
+    COURROIE_DE_DISTRIBUTION
+}
+
+enum StatutEntretien {
+    A_JOUR
+    BIENTOT
+    A_FAIRE
+    HISTORIQUE_MANQUANT
+}
+
+class Echeance {
+    - id : String
+    - titre : String
+    - type : TypeEcheance
+    - dateExpiration : Date
+    - delaiRappel : int
+    - dateCreation : Date
+    - dateModification : Date
+    + ajouter()
+    + modifier()
+    + supprimer()
+    + calculerJoursRestants() : int
+}
+
+enum TypeEcheance {
+    ASSURANCE
+    CONTROLE_TECHNIQUE
+    VIGNETTE
+    PERSONNALISEE
+}
+
+class ServiceNotification <<service>> {
+    + activerRappels()
+    + desactiverRappels()
+    + programmerRappelHebdomadaire()
+    + programmerRappelEcheance()
+    + annulerRappels()
+}
+
+class Statistiques <<calculée>> {
+    - totalCarburant : double
+    - totalEntretien : double
+    - totalDepenses : double
+    + calculerDepensesMensuelles()
+    + filtrerDepenses()
+    + calculerConsommation()
+}
+
+Utilisateur "1" -- "0..*" Vehicule : possède
+Vehicule "0..*" --> "0..1" ModeleVehicule : correspond à
+Vehicule "1" *-- "0..*" ReleveKilometrique : contient
+Vehicule "1" *-- "0..*" Depense : enregistre
+Vehicule "1" *-- "0..*" Echeance : possède
+ModeleVehicule "0..1" *-- "0..*" RegleEntretien : définit
+Vehicule "0..1" *-- "0..*" RegleEntretien : personnalise
+Depense <|-- Carburant
+Depense <|-- Entretien
+Carburant "0..1" --> "1" ReleveKilometrique : génère
+Entretien ..> TypeEntretien
+RegleEntretien ..> TypeEntretien
+PrevisionEntretien ..> Vehicule
+PrevisionEntretien ..> RegleEntretien
+PrevisionEntretien ..> Entretien
+PrevisionEntretien ..> StatutEntretien
+Echeance ..> TypeEcheance
+ServiceNotification ..> Echeance
+ServiceNotification ..> Utilisateur
+Statistiques ..> Depense
+Statistiques ..> Carburant
+@enduml

@@ -1,5 +1,6 @@
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { useSelector } from 'react-redux';
+import QuickActions from '../components/QuickActions';
 import Button from '../components/Button';
 import { layouts, Screen } from '../components/Screen';
 import { EmptyView } from '../components/StateView';
@@ -28,19 +29,18 @@ export default function VehicleTrackingScreen({ navigation, route }) {
         refreshControl={<RefreshControl refreshing={tracking.status === 'loading'} onRefresh={tracking.refresh} />}
         ListHeaderComponent={<View style={layouts.stack}>
           <Text style={layouts.title}>{vehicle.modelLabel}</Text>
-          <Button title="Ajouter un relevé" icon="speedometer-outline" onPress={() => open('mileage')} />
-          <Button title="Enregistrer un plein" icon="water-outline" variant="secondary" onPress={() => open('fuel')} />
-          <Button title="Enregistrer un entretien" icon="construct-outline" variant="secondary" onPress={() => open('maintenance')} />
-          <Button title="Modifier les intervalles et l’estimation" variant="secondary" onPress={() => open('settings')} />
+          <Text style={layouts.body}>{vehicle.licensePlate} · {formatMileage(vehicle.currentMileage)}</Text>
+          <QuickActions vehicleId={vehicleId} />
+          <Button title="Intervalles et estimation" icon="options-outline" variant="secondary" onPress={() => open('settings')} />
           <TrackingSummary tracking={tracking} vehicle={vehicle} />
           <View style={layouts.card}>
             <Text style={layouts.body}>{consumption
               ? `Dernière consommation mesurée · ${money.format(consumption.value)} L/100 km sur ${formatMileage(consumption.distance)}`
               : 'La consommation s’affiche après deux pleins complets séparés par une distance parcourue.'}</Text>
           </View>
-          <Text style={layouts.title}>Historique</Text>
+          <Text style={layouts.section}>Historique</Text>
         </View>}
-        ListEmptyComponent={tracking.status === 'ready' ? <EmptyView title="Aucun relevé ni entretien enregistré" /> : null}
+        ListEmptyComponent={tracking.status === 'ready' ? <EmptyView title="Aucune activité enregistrée" /> : null}
         renderItem={({ item }) => <View style={layouts.card}>
           <Text style={layouts.body}>
             {item.type === 'fuel' ? (item.fullTank ? 'Plein complet' : 'Plein partiel')

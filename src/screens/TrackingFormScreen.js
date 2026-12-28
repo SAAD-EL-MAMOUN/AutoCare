@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Button from '../components/Button';
+import ChoiceGroup from '../components/ChoiceGroup';
 import Field from '../components/Field';
 import { layouts, ScrollScreen } from '../components/Screen';
 import { EmptyView, ErrorView } from '../components/StateView';
@@ -92,21 +93,20 @@ export default function TrackingFormScreen({ navigation, route }) {
   if (!vehicle || !trackingTitles[mode]) return <ScrollScreen bottom><EmptyView title="Véhicule introuvable" /></ScrollScreen>;
   return (
     <ScrollScreen bottom>
+      <Text style={layouts.section}>{vehicle.modelLabel} · {vehicle.licensePlate}</Text>
+      {fuel && <Text style={layouts.body}>Ce plein met aussi à jour le compteur du véhicule.</Text>}
       {settings ? <Field label="Estimation hebdomadaire (km)" value={weekly} onChangeText={setWeekly}
         keyboardType="number-pad" editable={!pending} placeholder="Facultatif" /> : <>
         <Field label="Date (AAAA-MM-JJ)" value={date} onChangeText={setDate} editable={!pending} maxLength={10} />
         <Field label="Kilométrage (km)" value={mileage} onChangeText={setMileage} keyboardType="number-pad"
           editable={!pending} maxLength={16} />
       </>}
-      {(settings || maintenance) && <View style={layouts.stack}>
-        <Text style={layouts.body}>Type d’entretien</Text>
-        {operations.map((type) => <Button key={type} title={operationLabels[type]}
-          variant={operation === type ? 'primary' : 'secondary'} disabled={pending} onPress={() => changeOperation(type)} />)}
-      </View>}
+      {(settings || maintenance) && <ChoiceGroup label="Type d’entretien" options={operationLabels}
+        value={operation} onChange={changeOperation} disabled={pending} />}
       {(maintenance || fuel) && <Field label="Coût (DH)" value={cost} onChangeText={setCost} keyboardType="decimal-pad" editable={!pending} />}
       {fuel && <>
         <Field label="Volume (L)" value={liters} onChangeText={setLiters} keyboardType="decimal-pad" editable={!pending} />
-        <View style={layouts.card}>
+        <View style={[layouts.card, layouts.row]}>
           <Text style={layouts.body}>Réservoir complètement rempli</Text>
           <Switch accessibilityLabel="Réservoir complètement rempli" value={fullTank} onValueChange={setFullTank} disabled={pending} />
         </View>

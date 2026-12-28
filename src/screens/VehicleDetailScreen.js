@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useDispatch, useSelector } from 'react-redux';
+import QuickActions from '../components/QuickActions';
 import Button from '../components/Button';
 import { layouts, ScrollScreen } from '../components/Screen';
 import { EmptyView, ErrorView } from '../components/StateView';
@@ -43,7 +44,7 @@ export default function VehicleDetailScreen({ navigation, route }) {
   function confirmDeletion() {
     Alert.alert('Retirer le véhicule ?', `Le véhicule ${vehicle.modelLabel} sera retiré du garage et son historique sera conservé.`, [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: deleteConfirmed },
+      { text: 'Retirer', style: 'destructive', onPress: deleteConfirmed },
     ]);
   }
 
@@ -71,13 +72,14 @@ export default function VehicleDetailScreen({ navigation, route }) {
         <Button title="Définir comme véhicule actif" icon="checkmark-circle-outline" onPress={() => dispatch(selectVehicle(vehicleId))} />
       )}
       {error && <ErrorView message={error} />}
-      <Button title="Kilométrage et entretiens" icon="construct-outline"
+      <QuickActions vehicleId={vehicleId} />
+      <Button title="Entretiens et suivi" icon="construct-outline"
         onPress={() => navigation.navigate('VehicleTracking', { vehicleId })} />
       <Button title="Échéances administratives" icon="calendar-outline" variant="secondary"
         onPress={() => navigation.navigate('Deadlines', { vehicleId })} />
       <Button title="Modifier" icon="create-outline" variant="secondary" disabled={busy}
         onPress={() => navigation.navigate('VehicleForm', { vehicleId })} />
-      <Button title="Supprimer" icon="trash-outline" variant="danger" busy={deleting} disabled={busy} onPress={confirmDeletion} />
+      <Button title="Retirer du garage" icon="trash-outline" variant="danger" busy={deleting} disabled={busy} onPress={confirmDeletion} />
     </ScrollScreen>
   );
 }

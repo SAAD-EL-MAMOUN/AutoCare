@@ -9,7 +9,7 @@
     "android": "expo start --android",
     "doctor": "expo-doctor",
     "seed:catalog": "node scripts/seedCatalog.js",
-    "test:emulators": "npm run seed:catalog -- --emulator && node --test scripts/phase1.test.js"
+    "test:emulators": "npm run seed:catalog -- --emulator && node --test scripts/phase1.test.js scripts/dashboard.test.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

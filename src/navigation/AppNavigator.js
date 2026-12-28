@@ -16,6 +16,7 @@ import { errorMessage } from '../services/errors';
 import { sessionChanged, sessionFailed, sessionLoading, syncProfile } from '../store/sessionSlice';
 import { loadVehicles } from '../store/vehiclesSlice';
 import { colors } from '../theme';
+import { ExpenseHistoryScreen } from '../screens/StatisticsScreen';
 import MainTabs from './MainTabs';
 
 const Stack = createNativeStackNavigator();
@@ -72,6 +73,7 @@ export default function AppNavigator() {
         {uid ? (
           <Stack.Group navigationKey={uid}>
             <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
+            <Stack.Screen name="ExpenseHistory" component={ExpenseHistoryScreen} options={{ title: "Historique des dépenses" }} />
             <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} options={{ title: 'Détails du véhicule' }} />
             <Stack.Screen name="VehicleTracking" component={VehicleTrackingScreen} options={{ title: 'Suivi du véhicule' }} />
             <Stack.Screen name="Deadlines" component={DeadlineScreen} options={{ title: 'Échéances' }} />

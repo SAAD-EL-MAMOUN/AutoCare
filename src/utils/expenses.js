@@ -33,3 +33,9 @@ export function monthlyExpenses(expenses, now = new Date(), count = 6) {
   }
   return months.map((month) => ({ ...month, fuel: month.fuel / 100, maintenance: month.maintenance / 100 }));
 }
+
+export function filterExpenses(expenses, { vehicleId, type, month }) {
+  return expenses.filter((item) => (!vehicleId || item.vehicleId === vehicleId)
+    && (!type || item.type === type)
+    && (!month || new Date(item.date).toISOString().slice(0, 7) === month));
+}

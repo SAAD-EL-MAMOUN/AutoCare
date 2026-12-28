@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Keyboard, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Button from '../components/Button';
 import Field from '../components/Field';
@@ -89,6 +89,7 @@ export default function VehicleFormScreen({ navigation, route }) {
         <Field label="Kilométrage actuel (km)" value={form.currentMileage} error={errors.currentMileage}
           onChangeText={(value) => updateField('currentMileage', value)} keyboardType="number-pad"
           maxLength={16} editable={!pending && !editing} />
+        {editing && <Text style={layouts.body}>Pour modifier le compteur, ajoutez un relevé depuis la fiche du véhicule.</Text>}
       </View>
       {error && <ErrorView message={error} />}
       <Button title="Enregistrer le véhicule" icon="checkmark" onPress={submit} busy={pending} disabled={busy} />

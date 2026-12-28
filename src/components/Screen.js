@@ -24,14 +24,16 @@ export function ScrollScreen({ children, top, bottom, contentStyle }) {
 }
 
 export const layouts = StyleSheet.create({
-  list: { padding: 20, gap: 10, width: '100%', maxWidth: 700, alignSelf: 'center' },
+  list: { padding: 16, gap: 10, width: '100%', maxWidth: 700, alignSelf: 'center' },
   stack: { gap: 14 },
-  title: { color: colors.ink, fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
+  title: { color: colors.ink, fontSize: 27, fontWeight: '800', letterSpacing: -0.6 },
+  section: { color: colors.ink, fontSize: 18, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
   body: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  card: { backgroundColor: colors.surface, borderRadius: 17, borderWidth: 1, borderColor: colors.line, padding: 17 },
+  card: { backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 15 },
 });
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { flexGrow: 1, width: '100%', maxWidth: 700, alignSelf: 'center', padding: 20, gap: 18 },
+  content: { flexGrow: 1, width: '100%', maxWidth: 700, alignSelf: 'center', padding: 16, gap: 16 },
 });

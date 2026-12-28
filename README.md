@@ -1,6 +1,27 @@
 # AutoCare
 
-Application mobile de suivi des dépenses et de planification des entretiens automobiles. La phase 3 ajoute les pleins, les statistiques mensuelles, les échéances administratives et les rappels locaux.
+Application mobile de suivi des dépenses et de planification des entretiens automobiles. La phase 4 simplifie la saisie et la lecture du tableau de bord.
+
+## Parcours et choix d’interface
+
+| Onglet | Question principale | Action |
+| --- | --- | --- |
+| Accueil | Que faut-il faire sur cette voiture ? | Changer de véhicule, saisir un relevé, un plein ou un entretien, consulter les prochaines dates et le montant du mois. |
+| Garage | Quelle voiture demande mon attention ? | Comparer les états, rechercher une plaque, ouvrir une fiche et gérer ses échéances. |
+| Statistiques | Où va mon budget ? | Comparer six mois, toucher un mois pour le détail ou ouvrir l’historique complet. |
+| Profil | Les rappels sont-ils activés ? | Gérer les notifications de cet appareil et se déconnecter. |
+
+Le tableau de bord et le journal de carburant de [Fuelio](https://www.fuel.io/en-US/features/) ainsi que les fonctions de suivi et de rappels de [Drivvo](https://www.drivvo.com/fr/pricing/) ont servi de repères. AutoCare regroupe les trois saisies fréquentes dans la même rangée. Le détail des calculs reste dans **Entretiens et suivi**. Les icônes sont accompagnées de texte et les états restent lisibles sans distinguer les couleurs.
+
+### Démonstration en soutenance
+
+1. Ajouter deux véhicules, idéalement du même modèle avec deux plaques différentes. Dans **Accueil**, toucher **Changer de véhicule**. La sélection est mémorisée. Le filtre des statistiques est indépendant.
+2. Toucher **Plein**. Montrer le modèle et la plaque, puis enregistrer un plein avec le compteur actuel ou supérieur. Le composant `QuickActions` passe seulement `vehicleId` et `mode` à la pile de navigation. Le formulaire retrouve la voiture dans Redux et appelle `saveTracking`. Après la transaction Firestore, Redux recharge les données et React réaffiche les montants.
+3. Toucher **Dépenses du mois**. Comparer le total et les lignes. Ouvrir **Statistiques**, sélectionner la même plaque et le même mois. Les deux chemins ouvrent `ExpenseHistoryScreen`. La fonction `filterExpenses` combine véhicule, période et type. Les barres utilisent la même échelle, calculée à partir du mois le plus coûteux.
+4. Pour une voiture saisie librement avec un compteur supérieur à 10 000 km, saisir une vidange réalisée 9 500 km auparavant. Avec la règle de démonstration de 10 000 km et une date récente, le garage indique « Bientôt ». Ajouter 500 km au compteur le jour suivant le dernier relevé ou à une autre date autorisée. Vérifier « À faire » sur l’accueil et dans le garage.
+5. Expliquer que `maintenancePlan` classe les prévisions par urgence, date, puis distance restante. Le résumé montre la première opération connue. La fiche affiche toutes les règles, y compris celles sans historique. L’application ne peut pas certifier l’état mécanique du véhicule.
+
+Les composants `VehiclePicker` et `ChoiceGroup` illustrent deux cas simples. Une liste de voitures variable utilise une fenêtre et une FlatList. Quatre choix fixes tiennent directement dans le formulaire. Les préférences locales de présentation restent dans React, les données partagées dans Redux. Le garage charge le suivi des voitures affichées et réutilise ensuite les résultats de Redux. Le premier chargement peut donc nécessiter plusieurs lectures Firestore par véhicule.
 
 ## Installation sous Windows 11
 
@@ -80,7 +101,9 @@ npx.cmd --yes firebase-tools@16.0.1 emulators:start --only auth,firestore --proj
 npm.cmd run test:emulators
 ```
 
-Les tests valident aussi les écritures atomiques du compteur et des pleins, les prévisions, le calcul de consommation, les totaux mensuels, les échéances et l’isolation entre comptes.
+Pour tester uniquement le classement et les filtres, exécutez `node --test scripts/dashboard.test.js` sans émulateur.
+
+Les tests avec émulateurs valident aussi les écritures atomiques du compteur et des pleins, les prévisions, le calcul de consommation, les totaux mensuels, les échéances et l’isolation entre comptes.
 
 Pour utiliser l’application avec ces émulateurs, définissez `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST` à `10.0.2.2` sur l’émulateur Android ou à l’adresse IP locale du PC sur un téléphone physique, puis relancez Expo. Avec le téléphone, autorisez l’accès local aux ports **8080** et **9099** sur le réseau privé si le pare-feu l’exige. Laissez cette variable vide pour utiliser le projet Firebase de l’équipe.
 
@@ -90,14 +113,14 @@ Pour utiliser l’application avec ces émulateurs, définissez `EXPO_PUBLIC_FIR
 2. Ajouter un modèle du catalogue et un modèle saisi librement, rechercher par modèle ou immatriculation, puis ouvrir et modifier les véhicules.
 3. Choisir le véhicule actif dans sa fiche, revenir à l’accueil et vérifier son kilométrage. Fermer puis rouvrir Expo Go pour vérifier la session et la sélection.
 4. Tenter de charger le catalogue en mode avion, rétablir la connexion et utiliser **Réessayer**.
-5. Annuler puis confirmer une suppression. Se déconnecter et vérifier que le bouton Retour ne réouvre pas le garage.
+5. Annuler puis confirmer **Retirer du garage**. Vérifier que les dépenses restent visibles dans l’historique global. Se déconnecter et vérifier que le bouton Retour ne réouvre pas le garage.
 
 ### Scénario de suivi
 
-Republiez les règles Firestore de cette version avant d’essayer le suivi sur le projet de l’équipe.
+Les règles Firestore sont identiques à celles de la phase 3. Si elles sont déjà publiées, aucune migration supplémentaire n’est nécessaire.
 
-1. Depuis une fiche du Garage, ouvrir **Kilométrage et entretiens**. Saisir une estimation hebdomadaire et vérifier la moyenne estimée.
-2. Ajouter deux relevés espacés de 14 jours avec un écart de 140 km. Vérifier que la moyenne passe à 10 km/jour, puis essayer une date en double ou un compteur inférieur.
+1. Depuis une fiche du Garage, ouvrir **Entretiens et suivi → Intervalles et estimation**. Saisir une estimation hebdomadaire et vérifier la moyenne estimée.
+2. Ajouter deux relevés espacés de 14 jours avec un écart de 140 km. Vérifier que la moyenne passe à 10 km/jour, puis essayer un autre kilométrage à la même date ou un compteur inférieur.
 3. Enregistrer une vidange avec son coût. Personnaliser ses intervalles en kilomètres et en mois et vérifier la première échéance. Répéter avec une intervention ancienne pour voir le statut « À faire ».
 4. Revenir à l’accueil et vérifier que le compteur et les prévisions du véhicule actif correspondent à sa fiche.
 

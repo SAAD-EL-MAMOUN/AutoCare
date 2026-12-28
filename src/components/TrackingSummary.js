@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { loadCatalog } from '../store/catalogSlice';
 import { fetchTracking, vehicleTracking } from '../store/trackingSlice';
-import { dailyDistance, demonstrationRules, formatDate, operationLabels, parseDate, predictMaintenance, todayDate } from '../utils/maintenance';
+import { dailyDistance, demonstrationRules, formatDate, operationLabels, parseDate, maintenancePlan, todayDate } from '../utils/maintenance';
 import { formatMileage } from '../utils/format';
 import { colors } from '../theme';
 import { layouts } from './Screen';
@@ -22,25 +22,37 @@ export function useVehicleTracking(vehicle) {
   }, [dispatch, vehicle?.modelId, catalog.status]);
 
   const model = catalog.items.find((item) => item.id === vehicle?.modelId);
+  const rules = { ...(vehicle?.modelId ? model?.defaultMaintenanceRules : demonstrationRules), ...vehicle?.maintenanceRules };
+  const daily = dailyDistance(tracking.logs, vehicle?.weeklyEstimate);
+  const plan = maintenancePlan(rules, tracking.expenses, vehicle?.currentMileage, daily.value, parseDate(todayDate()));
   return {
-    ...tracking,
-    rules: { ...(vehicle?.modelId ? model?.defaultMaintenanceRules : demonstrationRules), ...vehicle?.maintenanceRules },
-    catalogError: vehicle?.modelId && catalog.error,
+    ...tracking, daily, plan,
+    catalogLoading: vehicle?.modelId && ['idle', 'loading'].includes(catalog.status),
+    catalogError: vehicle?.modelId && (catalog.error || (catalog.status === 'ready' && !model ? 'Modèle absent du catalogue.' : null)),
     retryCatalog: () => dispatch(loadCatalog()),
     refresh: () => dispatch(fetchTracking(id)),
   };
 }
 
 const statusLabels = { unknown: 'Historique manquant', overdue: 'À faire', soon: 'Bientôt', normal: 'À jour' };
-const statusColors = { unknown: colors.muted, overdue: colors.danger, soon: '#925400', normal: colors.accent };
+const statusColors = { unknown: colors.muted, overdue: colors.danger, soon: colors.warning, normal: colors.accent };
 const number = new Intl.NumberFormat('fr-MA', { maximumFractionDigits: 1 });
+
+export function MaintenancePreview({ tracking }) {
+  if (tracking.error || tracking.catalogError) return <Text style={layouts.body}>Suivi indisponible</Text>;
+  if (tracking.status !== 'ready' || tracking.catalogLoading) return <Text style={layouts.body}>Calcul en cours…</Text>;
+  const next = tracking.plan[0];
+  if (!next || next.status === 'unknown') return <Text style={layouts.body}>Aucun entretien suivi</Text>;
+  return <Text style={{ color: statusColors[next.status], fontWeight: '600' }}>
+    {operationLabels[next.operation]} · {statusLabels[next.status]}
+  </Text>;
+}
 
 export default function TrackingSummary({ vehicle, tracking }) {
   if (tracking.error) return <ErrorView message={tracking.error} onRetry={tracking.refresh} />;
   if (tracking.status !== 'ready') return <LoadingView message="Calcul du suivi…" />;
 
-  const daily = dailyDistance(tracking.logs, vehicle.weeklyEstimate);
-  const today = parseDate(todayDate());
+  const { daily } = tracking;
   return (
     <View style={[layouts.card, layouts.stack]}>
       <Text style={styles.title}>Suivi et entretiens</Text>
@@ -49,9 +61,9 @@ export default function TrackingSummary({ vehicle, tracking }) {
           : `${number.format(daily.value)} km/jour${daily.estimated ? ' · Estimation initiale' : ' · Relevés récents'}`}
       </Text>
       {tracking.catalogError && <ErrorView message={tracking.catalogError} onRetry={tracking.retryCatalog} />}
-      {Object.entries(tracking.rules).map(([operation, rule]) => {
-        const last = tracking.expenses.find((expense) => expense.operation === operation);
-        const forecast = predictMaintenance(rule, last, vehicle.currentMileage, daily.value, today);
+      {tracking.catalogLoading && <LoadingView message="Chargement des intervalles…" />}
+      {tracking.plan.map((forecast) => {
+        const { operation } = forecast;
         const tint = statusColors[forecast.status];
         return (
           <View key={operation} style={styles.operation}>
@@ -59,7 +71,7 @@ export default function TrackingSummary({ vehicle, tracking }) {
             <Text style={layouts.body}>
               {vehicle.maintenanceRules?.[operation] ? 'Intervalle personnalisé' : 'Intervalle de démonstration'}
             </Text>
-            {last && (
+            {forecast.status !== 'unknown' && (
               <>
                 <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(forecast.progress * 100) }}
                   style={styles.track}>
@@ -86,7 +98,7 @@ export default function TrackingSummary({ vehicle, tracking }) {
 const styles = StyleSheet.create({
   title: { color: colors.ink, fontWeight: '800', fontSize: 19 },
   name: { color: colors.ink, fontWeight: '700', fontSize: 16 },
-  operation: { gap: 4 },
+  operation: { gap: 5, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
   track: { height: 7, backgroundColor: colors.line, borderRadius: 5, overflow: 'hidden' },
   fill: { height: '100%' },
 });

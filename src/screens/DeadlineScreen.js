@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Alert, FlatList, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Button from '../components/Button';
+import ChoiceGroup from '../components/ChoiceGroup';
 import Field from '../components/Field';
 import { layouts, Screen, ScrollScreen } from '../components/Screen';
 import { EmptyView, ErrorView, LoadingView } from '../components/StateView';
@@ -12,7 +13,7 @@ import { formatDate, parseDate, todayDate } from '../utils/maintenance';
 
 export function DeadlineRow({ item }) {
   const status = deadlineStatus(item.date, parseDate(todayDate()));
-  const tint = status.days < 0 ? colors.danger : status.days <= item.leadDays ? '#925400' : colors.accent;
+  const tint = status.days < 0 ? colors.danger : status.days <= item.leadDays ? colors.warning : colors.accent;
   return <View style={layouts.card}>
     <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '700' }}>{item.label}</Text>
     <Text style={layouts.body}>{formatDate(item.date)} · <Text style={{ color: tint }}>{status.label}</Text></Text>
@@ -31,6 +32,7 @@ export default function DeadlineScreen({ navigation, route }) {
       contentContainerStyle={layouts.list}
       ListHeaderComponent={<View style={layouts.stack}>
         <Text style={layouts.title}>{vehicle.modelLabel}</Text>
+        <Text style={layouts.body}>{vehicle.licensePlate}</Text>
         <Button title="Ajouter une échéance" icon="add" onPress={() => open()} />
         {error && <ErrorView message={error} onRetry={() => dispatch(fetchDeadlines())} />}
       </View>}
@@ -85,11 +87,8 @@ export function DeadlineFormScreen({ navigation, route }) {
 
   if (!vehicle || (deadlineId && !existing)) return <ScrollScreen bottom><EmptyView title="Échéance indisponible" /></ScrollScreen>;
   return <ScrollScreen bottom>
-    <Text style={layouts.body}>Type d’échéance</Text>
-    <View style={layouts.stack}>
-      {Object.entries(deadlineLabels).map(([id, name]) => <Button key={id} title={name}
-        variant={id === kind ? 'primary' : 'secondary'} disabled={pending} onPress={() => setKind(id)} />)}
-    </View>
+    <Text style={layouts.section}>{vehicle.modelLabel} · {vehicle.licensePlate}</Text>
+    <ChoiceGroup label="Type d’échéance" options={deadlineLabels} value={kind} onChange={setKind} disabled={pending} />
     {kind === 'custom' && <Field label="Titre" value={label} onChangeText={setLabel} editable={!pending} maxLength={80} />}
     <Field label="Date d’expiration (AAAA-MM-JJ)" value={date} onChangeText={setDate} editable={!pending} maxLength={10} />
     <Field label="Rappeler combien de jours avant ?" value={leadDays} onChangeText={setLeadDays}
