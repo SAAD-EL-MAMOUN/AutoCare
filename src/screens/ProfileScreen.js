@@ -63,7 +63,7 @@ export default function ProfileScreen() {
       <View style={[layouts.card, layouts.stack]}>
         <View style={layouts.row}>
           <Text style={styles.label}>Rappels sur cet appareil</Text>
-          <Text style={{ color: enabled ? colors.accent : colors.muted }}>{enabled ? 'Activés' : 'Désactivés'}</Text>
+          <Text style={{ color: enabled ? colors.success : colors.muted }}>{enabled ? 'Activés' : 'Désactivés'}</Text>
         </View>
         <Text style={layouts.body}>Relevé hebdomadaire le dimanche à 18 h et rappels des échéances de vos véhicules.</Text>
         {reminderError && <ErrorView message={reminderError} />}

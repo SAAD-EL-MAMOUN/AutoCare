@@ -15,7 +15,7 @@ function VehicleCard({ vehicle, active, onOpen }) {
     >
       <View style={styles.icon}><Ionicons name="car-sport-outline" size={22} color={colors.accent} /></View>
       <View style={styles.info}>
-        {active && <Text style={styles.activeLabel}>Sur l’accueil</Text>}
+        {active && <Text style={styles.activeLabel}>Véhicule actif</Text>}
         <Text style={styles.name}>{vehicle.modelLabel}</Text>
         <Text style={styles.caption}>{vehicle.licensePlate} · {vehicle.manufacturingYear}</Text>
         <Text style={styles.caption}>{formatMileage(vehicle.currentMileage)}</Text>

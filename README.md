@@ -2,6 +2,17 @@
 
 Application mobile de suivi des dépenses et de planification des entretiens automobiles. La phase 4 simplifie la saisie et la lecture du tableau de bord.
 
+## Tableau de bord et carnet
+
+Le thème sombre est commun aux formulaires, à la navigation et aux cartes. L’orange met en évidence les actions et les sélections. Les états d’entretien associent un libellé à une couleur. Le graphique distingue le carburant en bleu et les entretiens en orange.
+
+- **Accueil** présente le compteur, la moyenne en km/j et les dépenses du mois. Toucher le modèle ouvre sa fiche. Les trois boutons permettent d’ajouter un kilométrage, un plein ou un entretien.
+- **Prochains rappels** montre l’entretien prioritaire et la prochaine échéance administrative. Les échéances déjà expirées restent signalées. Toucher **Entretiens** pour consulter les autres prévisions.
+- **Activités récentes → Voir tout** ouvre directement l’historique du véhicule. Choisir **Pleins** pour retrouver la consommation. Le filtre **Relevés** concerne les saisies manuelles.
+- **Entretien** propose quatre icônes. Sélectionner l’opération, vérifier le véhicule et la date, puis renseigner le kilométrage et le coût.
+
+Pour la soutenance, expliquer que les cartes reçoivent leurs valeurs par les props. La fonction pure `vehicleActivities` retire les relevés associés aux pleins par leur identifiant commun, puis trie les activités. L’accueil en affiche trois. Le carnet utilise la même fonction avec un filtre local géré par `useState`. Les barres de progression utilisent la largeur d’une View et les icônes proviennent de la bibliothèque Expo existante.
+
 ## Parcours et choix d’interface
 
 | Onglet | Question principale | Action |
@@ -15,7 +26,7 @@ Le tableau de bord et le journal de carburant de [Fuelio](https://www.fuel.io/en
 
 ### Démonstration en soutenance
 
-1. Ajouter deux véhicules, idéalement du même modèle avec deux plaques différentes. Dans **Accueil**, toucher **Changer de véhicule**. La sélection est mémorisée. Le filtre des statistiques est indépendant.
+1. Ajouter deux véhicules, idéalement du même modèle avec deux plaques différentes. Dans **Accueil**, toucher **Changer**. La sélection est mémorisée. Le filtre des statistiques est indépendant.
 2. Toucher **Plein**. Montrer le modèle et la plaque, puis enregistrer un plein avec le compteur actuel ou supérieur. Le composant `QuickActions` passe seulement `vehicleId` et `mode` à la pile de navigation. Le formulaire retrouve la voiture dans Redux et appelle `saveTracking`. Après la transaction Firestore, Redux recharge les données et React réaffiche les montants.
 3. Toucher **Dépenses du mois**. Comparer le total et les lignes. Ouvrir **Statistiques**, sélectionner la même plaque et le même mois. Les deux chemins ouvrent `ExpenseHistoryScreen`. La fonction `filterExpenses` combine véhicule, période et type. Les barres utilisent la même échelle, calculée à partir du mois le plus coûteux.
 4. Pour une voiture saisie librement avec un compteur supérieur à 10 000 km, saisir une vidange réalisée 9 500 km auparavant. Avec la règle de démonstration de 10 000 km et une date récente, le garage indique « Bientôt ». Ajouter 500 km au compteur le jour suivant le dernier relevé ou à une autre date autorisée. Vérifier « À faire » sur l’accueil et dans le garage.

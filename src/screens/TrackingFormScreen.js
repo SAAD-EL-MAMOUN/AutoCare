@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
+import { colors } from '../theme';
 import Button from '../components/Button';
+import { operationIcons } from '../components/ActivityCard';
 import ChoiceGroup from '../components/ChoiceGroup';
 import Field from '../components/Field';
 import { layouts, ScrollScreen } from '../components/Screen';
@@ -95,20 +97,20 @@ export default function TrackingFormScreen({ navigation, route }) {
     <ScrollScreen bottom>
       <Text style={layouts.section}>{vehicle.modelLabel} · {vehicle.licensePlate}</Text>
       {fuel && <Text style={layouts.body}>Ce plein met aussi à jour le compteur du véhicule.</Text>}
+      {(settings || maintenance) && <ChoiceGroup label="Type d’entretien" icons={operationIcons} options={operationLabels}
+        value={operation} onChange={changeOperation} disabled={pending} />}
       {settings ? <Field label="Estimation hebdomadaire (km)" value={weekly} onChangeText={setWeekly}
         keyboardType="number-pad" editable={!pending} placeholder="Facultatif" /> : <>
         <Field label="Date (AAAA-MM-JJ)" value={date} onChangeText={setDate} editable={!pending} maxLength={10} />
         <Field label="Kilométrage (km)" value={mileage} onChangeText={setMileage} keyboardType="number-pad"
           editable={!pending} maxLength={16} />
       </>}
-      {(settings || maintenance) && <ChoiceGroup label="Type d’entretien" options={operationLabels}
-        value={operation} onChange={changeOperation} disabled={pending} />}
       {(maintenance || fuel) && <Field label="Coût (DH)" value={cost} onChangeText={setCost} keyboardType="decimal-pad" editable={!pending} />}
       {fuel && <>
         <Field label="Volume (L)" value={liters} onChangeText={setLiters} keyboardType="decimal-pad" editable={!pending} />
         <View style={[layouts.card, layouts.row]}>
           <Text style={layouts.body}>Réservoir complètement rempli</Text>
-          <Switch accessibilityLabel="Réservoir complètement rempli" value={fullTank} onValueChange={setFullTank} disabled={pending} />
+          <Switch trackColor={{ false: colors.line, true: colors.accent }} accessibilityLabel="Réservoir complètement rempli" value={fullTank} onValueChange={setFullTank} disabled={pending} />
         </View>
       </>}
       {settings && <>

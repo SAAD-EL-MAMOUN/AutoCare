@@ -87,7 +87,7 @@ export function maintenancePlan(rules, expenses, mileage, daily, today) {
   const priority = { overdue: 0, soon: 1, normal: 2, unknown: 3 };
   return Object.entries(rules).map(([operation, rule]) => {
     const last = expenses.find((item) => item.operation === operation);
-    return { operation, ...predictMaintenance(rule, last, mileage, daily, today) };
+    return { operation, last, ...predictMaintenance(rule, last, mileage, daily, today) };
   }).sort((a, b) => priority[a.status] - priority[b.status]
     || (a.dueDate ?? Infinity) - (b.dueDate ?? Infinity)
     || (a.remainingKm ?? Infinity) - (b.remainingKm ?? Infinity));

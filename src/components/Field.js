@@ -9,6 +9,7 @@ export default function Field({ label, error, ...inputProps }) {
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
         selectionColor={colors.accent}
+        keyboardAppearance="dark"
         {...inputProps}
         style={[styles.input, error && styles.invalid]}
       />
@@ -27,7 +28,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     borderWidth: 1,
     borderColor: colors.line,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.raised,
     color: colors.ink,
     fontSize: 16,
   },

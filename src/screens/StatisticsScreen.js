@@ -12,7 +12,7 @@ import { colors } from '../theme';
 import { expenseLabels, filterExpenses, money, monthlyExpenses } from '../utils/expenses';
 import { formatDate, operationLabels } from '../utils/maintenance';
 
-const chartColors = { fuel: colors.accent, maintenance: colors.maintenance };
+const chartColors = { fuel: colors.fuel, maintenance: colors.accent };
 
 function ExpenseChart({ months, onSelect }) {
   const max = Math.max(1, ...months.map((month) => month.fuel + month.maintenance));
@@ -22,7 +22,7 @@ function ExpenseChart({ months, onSelect }) {
       <Text style={layouts.body}>Touchez un mois pour voir ses dépenses.</Text>
       {[...months].reverse().map((month) => (
         <Pressable key={month.key} onPress={() => onSelect(month.key)}
-          accessibilityRole="button" style={({ pressed }) => [styles.month, pressed && styles.selected]}>
+          accessibilityRole="button" style={({ pressed }) => [styles.month, pressed && { backgroundColor: colors.raised }]}>
           <View style={{ flex: 1, gap: 5 }}>
             <View style={layouts.row}>
               <Text style={styles.label}>{month.label}</Text>
@@ -104,7 +104,7 @@ export function ExpenseHistoryScreen({ route }) {
             {[[null, 'Tout'], ...Object.entries(expenseLabels)].map(([id, label]) => (
               <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: id === type }}
                 onPress={() => setType(id)} style={[styles.filter, id === type && styles.selected]}>
-                <Text style={styles.label}>{label}</Text>
+                <Text style={[styles.label, id === type && { color: colors.onAccent }]}>{label}</Text>
               </Pressable>
             ))}
           </View>
@@ -132,9 +132,9 @@ export function ExpenseHistoryScreen({ route }) {
 const styles = StyleSheet.create({
   value: { color: colors.ink, fontSize: 16, fontWeight: '700' },
   month: { minHeight: 44, paddingHorizontal: 4, borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  track: { height: 7, flexDirection: 'row', overflow: 'hidden', backgroundColor: colors.background, borderRadius: 5 },
+  track: { height: 7, flexDirection: 'row', overflow: 'hidden', backgroundColor: colors.line, borderRadius: 5 },
   label: { color: colors.ink, fontSize: 13, fontWeight: '600' },
-  selected: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+  selected: { backgroundColor: colors.accent, borderColor: colors.accent },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   filter: { paddingHorizontal: 10, minHeight: 44, justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: colors.line },
 });

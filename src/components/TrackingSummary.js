@@ -1,3 +1,5 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { operationIcons } from './ActivityCard';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
@@ -35,7 +37,7 @@ export function useVehicleTracking(vehicle) {
 }
 
 const statusLabels = { unknown: 'Historique manquant', overdue: 'À faire', soon: 'Bientôt', normal: 'À jour' };
-const statusColors = { unknown: colors.muted, overdue: colors.danger, soon: colors.warning, normal: colors.accent };
+const statusColors = { unknown: colors.muted, overdue: colors.danger, soon: colors.warning, normal: colors.success };
 const number = new Intl.NumberFormat('fr-MA', { maximumFractionDigits: 1 });
 
 export function MaintenancePreview({ tracking }) {
@@ -54,51 +56,57 @@ export default function TrackingSummary({ vehicle, tracking }) {
 
   const { daily } = tracking;
   return (
-    <View style={[layouts.card, layouts.stack]}>
-      <Text style={styles.title}>Suivi et entretiens</Text>
+    <View style={layouts.stack}>
+      <Text style={layouts.section}>Prochains entretiens</Text>
       <Text style={layouts.body}>
         {daily.value == null ? 'Moyenne indisponible. Ajoutez deux relevés datés ou une estimation hebdomadaire.'
           : `${number.format(daily.value)} km/jour${daily.estimated ? ' · Estimation initiale' : ' · Relevés récents'}`}
       </Text>
       {tracking.catalogError && <ErrorView message={tracking.catalogError} onRetry={tracking.retryCatalog} />}
       {tracking.catalogLoading && <LoadingView message="Chargement des intervalles…" />}
-      {tracking.plan.map((forecast) => {
-        const { operation } = forecast;
-        const tint = statusColors[forecast.status];
-        return (
-          <View key={operation} style={styles.operation}>
-            <Text style={styles.name}>{operationLabels[operation]} · <Text style={{ color: tint }}>{statusLabels[forecast.status]}</Text></Text>
-            <Text style={layouts.body}>
-              {vehicle.maintenanceRules?.[operation] ? 'Intervalle personnalisé' : 'Intervalle de démonstration'}
-            </Text>
-            {forecast.status !== 'unknown' && (
-              <>
-                <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(forecast.progress * 100) }}
-                  style={styles.track}>
-                  <View style={[styles.fill, { width: `${forecast.progress * 100}%`, backgroundColor: tint }]} />
-                </View>
-                {forecast.nextMileage != null && <Text style={layouts.body}>
-                  Seuil à {formatMileage(forecast.nextMileage)} · {forecast.remainingKm >= 0
-                    ? `${formatMileage(forecast.remainingKm)} restants` : `${formatMileage(-forecast.remainingKm)} de dépassement`}
-                </Text>}
-                {forecast.dueDate != null && <Text style={layouts.body}>
-                  Échéance · {formatDate(forecast.dueDate)}
-                  {forecast.remainingDays > 0 ? ` · Dans ${forecast.remainingDays} j` : ''}
-                </Text>}
-                {forecast.dueDate == null && <Text style={layouts.body}>Date estimée indisponible.</Text>}
-              </>
-            )}
-          </View>
-        );
-      })}
+      {tracking.plan.map((forecast) => (
+        <MaintenanceCard key={forecast.operation} forecast={forecast}
+          custom={Boolean(vehicle.maintenanceRules?.[forecast.operation])} />
+      ))}
+    </View>
+  );
+}
+
+export function MaintenanceCard({ forecast, custom, compact = false }) {
+  const { operation, status, last, remainingKm, nextMileage, dueDate, progress } = forecast;
+  const tint = statusColors[status];
+  return (
+    <View style={compact ? styles.content : [layouts.card, styles.content]}>
+      <View style={styles.header}>
+        <MaterialCommunityIcons name={operationIcons[operation]} color={colors.accent} size={24} />
+        <Text style={styles.name}>{operationLabels[operation]}</Text>
+        <Text style={[styles.badge, { color: tint }]}>{statusLabels[status]}</Text>
+      </View>
+      {!compact && <Text style={styles.meta}>{custom ? 'Intervalle personnalisé' : 'Intervalle de démonstration'}</Text>}
+      {last && <>
+        {!compact && <Text style={styles.meta}>Dernier entretien le {formatDate(last.date)} à {formatMileage(last.mileage)}</Text>}
+        {!compact && nextMileage != null && <Text style={layouts.body}>Prochain seuil · {formatMileage(nextMileage)}</Text>}
+        <View style={layouts.row}>
+          {remainingKm != null && <Text style={styles.detail}>{remainingKm < 0
+            ? formatMileage(-remainingKm) + ' de dépassement' : formatMileage(remainingKm) + ' restants'}</Text>}
+          {dueDate != null && <Text style={styles.meta}>{formatDate(dueDate)}</Text>}
+        </View>
+        <View accessibilityRole="progressbar" accessibilityLabel={operationLabels[operation]}
+          accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} style={styles.track}>
+          <View style={{ height: '100%', width: `${progress * 100}%`, backgroundColor: tint }} />
+        </View>
+        {!compact && dueDate == null && <Text style={styles.meta}>Date estimée indisponible.</Text>}
+      </>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.ink, fontWeight: '800', fontSize: 19 },
-  name: { color: colors.ink, fontWeight: '700', fontSize: 16 },
-  operation: { gap: 5, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
-  track: { height: 7, backgroundColor: colors.line, borderRadius: 5, overflow: 'hidden' },
-  fill: { height: '100%' },
+  content: { gap: 9 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  name: { color: colors.ink, fontWeight: '700', fontSize: 16, flexGrow: 1 },
+  badge: { backgroundColor: colors.raised, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 12, fontWeight: '600', fontSize: 13 },
+  meta: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  detail: { color: colors.ink, fontSize: 14 },
+  track: { height: 6, backgroundColor: colors.line, borderRadius: 5, overflow: 'hidden' },
 });

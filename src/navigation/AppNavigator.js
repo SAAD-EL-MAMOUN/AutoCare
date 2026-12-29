@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useDispatch, useSelector } from 'react-redux';
 import { ScrollScreen } from '../components/Screen';
@@ -21,9 +21,9 @@ import MainTabs from './MainTabs';
 
 const Stack = createNativeStackNavigator();
 const navigationTheme = {
-  ...DefaultTheme,
+  ...DarkTheme,
   colors: {
-    ...DefaultTheme.colors,
+    ...DarkTheme.colors,
     primary: colors.accent,
     background: colors.background,
     card: colors.surface,
@@ -67,6 +67,8 @@ export default function AppNavigator() {
     <NavigationContainer theme={navigationTheme}>
       <Stack.Navigator screenOptions={{
         headerTintColor: colors.ink,
+        headerTitleAlign: 'center',
+        headerShadowVisible: false,
         headerTitleStyle: { fontWeight: '700' },
         headerBackButtonDisplayMode: 'minimal',
       }}>

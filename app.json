@@ -3,7 +3,7 @@
     "name": "AutoCare",
     "slug": "autocare",
     "version": "1.0.0",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "platforms": [
       "android",
       "ios"

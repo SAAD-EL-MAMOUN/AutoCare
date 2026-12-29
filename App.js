@@ -11,7 +11,7 @@ import { store } from './src/store/store';
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       {firebaseConfigured ? (
         <Provider store={store}>
           <ReminderSync />

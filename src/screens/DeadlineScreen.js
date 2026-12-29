@@ -13,7 +13,7 @@ import { formatDate, parseDate, todayDate } from '../utils/maintenance';
 
 export function DeadlineRow({ item }) {
   const status = deadlineStatus(item.date, parseDate(todayDate()));
-  const tint = status.days < 0 ? colors.danger : status.days <= item.leadDays ? colors.warning : colors.accent;
+  const tint = status.days < 0 ? colors.danger : status.days <= item.leadDays ? colors.warning : colors.success;
   return <View style={layouts.card}>
     <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '700' }}>{item.label}</Text>
     <Text style={layouts.body}>{formatDate(item.date)} · <Text style={{ color: tint }}>{status.label}</Text></Text>

@@ -1,3 +1,4 @@
+import { vehicleActivities } from '../src/utils/activities.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { maintenancePlan, parseDate } from '../src/utils/maintenance.js';
@@ -42,4 +43,22 @@ test('Le détail du mois correspond au total de la voiture et conserve les centi
   assert.equal(month.maintenance, 220.2);
   assert.deepEqual(filterExpenses(expenses, { ...filters, type: 'fuel' }), [expenses[0]]);
   assert.equal(filterExpenses(expenses, {}).length, 4);
+});
+
+test('Activités récentes triées par jour puis par heure, sans compter le plein deux fois', () => {
+  const logs = [{ id: '1', date: 1 }, { id: '2', date: 3 }];
+  const expenses = [{ id: '2', type: 'fuel', date: 3, createdAt: 10 },
+    { id: '3', type: 'maintenance', date: 3, createdAt: 12 }];
+  assert.deepEqual(vehicleActivities(logs, expenses), [expenses[1], expenses[0], logs[0]]);
+  assert.equal(logs.length, 2);
+  assert.equal(expenses[0].id, '2');
+});
+
+test('Filtres du carnet et historique vide', () => {
+  const logs = [{ id: '1' }, { id: '2' }];
+  const expenses = [{ id: '2', type: 'fuel' }, { id: '3', type: 'maintenance' }];
+  assert.deepEqual(vehicleActivities(logs, expenses, 'mileage'), [logs[0]]);
+  assert.deepEqual(vehicleActivities(logs, expenses, 'maintenance'), [expenses[1]]);
+  assert.deepEqual(vehicleActivities(logs, expenses, 'fuel'), [expenses[0]]);
+  assert.deepEqual(vehicleActivities([], []), []);
 });
